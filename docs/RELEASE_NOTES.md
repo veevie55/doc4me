@@ -14,4 +14,4 @@
 - Made the pointer picker wide enough to read its items and scroll through them.
 - Fixed local recovery load cancellation and the conflicting F11 shortcut.
 
-See [the complete feature changelog](https://github.com/veevie55/doc4me/blob/v1.2.0/changelog.md) and [the Khiankrub feature audit](https://github.com/veevie55/doc4me/blob/v1.2.0/docs/khiankrub-feature-gap-audit.md).
+See [the complete feature changelog](https://github.com/veevie55/doc4me/blob/v1.2.0/changelog.md).
