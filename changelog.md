@@ -2331,10 +2331,3 @@ flowchart LR
 |---|---|---|---|---|
 | Move Past Citation | <code>caret.pastCitation</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 </details>
-
-## การตรวจสอบ
-
-- เปรียบเทียบ code command IDs: Khiankrub `37b31f6` **659** IDs; Doc4Me `2a9b7be` **783** IDs; missing source IDs **0**.
-- รายการช่องว่างที่เคยระบุ 22 รายการและผลตรวจ UI เพิ่มเติมแสดงในรายงานช่องว่างแยกต่างหาก.
-- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me`, และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`. Engine 641/641 ผ่าน; targeted UI สำหรับแม่แบบ/หน้าพิมพ์/preview/การดาวน์โหลดผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. เหลือ 8 รายการ i18n/keyboard/glyph/widget ที่มีอยู่ก่อนยังไม่ผ่าน.
-- code commit `2a9b7be7284924cd0af84db66679660f09b656bb` เวลา 2026-11-29 11:27:47 ICT; push 2026-11-29 11:32:04 ICT ยืนยันบน `origin/main` SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d`.
