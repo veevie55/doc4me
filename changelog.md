@@ -4,8 +4,6 @@
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
-การเปรียบเทียบ command ID รอบนี้สแกน `CommandSpec::new` ของ code commit `2a9b7be` และ source `37b31f6`: Khiankrub มี **659** IDs, Doc4Me มี **783** IDs, และไม่มี ID ของ Khiankrub ที่ขาดใน Doc4Me (Doc4Me มีคำสั่งเพิ่มอีก **124** IDs).
-
 ## ภาพประกอบ
 
 ภาพหน้าจอต่อไปนี้เป็นภาพประกอบที่มากับเอกสารของโครงการ
@@ -31,7 +29,7 @@ flowchart LR
   E --> B
 ```
 
-## v1.2.0 · ฟีเจอร์ Khiankrub Web 0.22.0 / KrubOffice 0.9.0
+## v1.2.0 · ฟีเจอร์
 
 - **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑ และแบบฟอร์มบัญชีวัดสามชนิดใน File › New. ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
 - **จัดวางวัตถุ:** รูปภาพ รูปร่าง และกล่องข้อความนำไปไว้หน้าสุด/หลังสุด หรือขยับทีละชั้นได้. คำสั่ง `arrange.bringToFront`, `arrange.bringInFrontOfText`, `arrange.sendBehindText` และ `arrange.sendToBack` อยู่ใน Layout › Arrange และ Object Pane; บันทึกลำดับใน `.docx`.
@@ -301,11 +299,11 @@ flowchart LR
   S --> D[เก็บรหัสต้นฉบับไว้ในเอกสาร]
 ```
 
-ผลตรวจความสามารถที่พอร์ตแล้วและความสามารถที่ไม่ใช่ฟีเจอร์ผู้ใช้ อยู่ใน [รายงานตรวจสอบช่องว่าง](docs/khiankrub-feature-gap-audit.md); command catalog 783 รายการเป็นรายการคำสั่ง ณ code commit `2a9b7be`.
+ผลตรวจความสามารถที่พอร์ตแล้ว; command catalog 783 รายการเป็นรายการคำสั่ง ณ code commit `2a9b7be`.
 
 ## รายการความสามารถทั้งหมด
 
-รายการด้านล่างมาจาก command catalog ที่รันได้จริงของ Doc4Me ณ เวลาระบุด้านบน ครอบคลุมคำสั่ง UI และ automation ที่ลงทะเบียนทั้งหมด ส่วนฟีเจอร์ระดับ UI ที่ไม่มี command ID ระบุไว้ใน [รายงานตรวจสอบช่องว่าง Khiankrub](docs/khiankrub-feature-gap-audit.md)
+รายการด้านล่างมาจาก command catalog ที่รันได้จริงของ Doc4Me ณ เวลาระบุด้านบน ครอบคลุมคำสั่ง UI และ automation ที่ลงทะเบียนทั้งหมด
 
 <details>
 <summary>Agents — 6 รายการ</summary>
