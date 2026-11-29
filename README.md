@@ -10,7 +10,7 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 ![หน้าจอภาษาไทยของ Doc4Me กับเอกสารภาษาไทย](docs/images/thai.png)
 
-**ลองใช้งาน:** [Web App](https://veevie55.github.io/doc4me/) · [ดาวน์โหลด v1.2.0](https://github.com/veevie55/doc4me/releases/tag/v1.2.0) · [รายการเปลี่ยนแปลงและความสามารถทั้งหมด](changelog.md)
+**ลองใช้งาน:** [Web App](https://veevie55.github.io/doc4me/) · [ดาวน์โหลด v1.2.0](https://github.com/veevie55/doc4me/releases/tag/v1.2.0)
 
 ## ฟีเจอร์เด่นใน v1.2.0
 
