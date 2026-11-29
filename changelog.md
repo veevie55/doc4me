@@ -49,8 +49,6 @@ flowchart LR
   P --> S[ตั้งค่าพิมพ์และบันทึกสำเนา]
 ```
 
-ผลเทียบและตำแหน่ง implementation แยกตามประเภทอยู่ใน [รายงานตรวจสอบช่องว่าง](docs/khiankrub-feature-gap-audit.md).
-
 ## ประวัติการเปลี่ยนแปลงที่ส่งขึ้น `main`
 
 | Commit | เวลา commit (ICT) | รายการ | สถานะ push |
