@@ -3636,6 +3636,11 @@ mod tests {
                 "Printing goes through a PDF you can print from any viewer."
             };
             assert!(h.query_by_label(explanation).is_some(), "hook {hook}: the Print page explains the available print flow");
+            assert_eq!(
+                h.query_all(egui_kittest::kittest::By::new().role(egui::accesskit::Role::CheckBox).label("Print Markup")).count(),
+                1,
+                "hook {hook}: Print Markup has one control in the settings panel",
+            );
             assert!(
                 h.query_all(egui_kittest::kittest::By::new().role(egui::accesskit::Role::ComboBox).value("Word document (*.docx)")).next().is_some(),
                 "hook {hook}: the page rendered its Save a copy as picker",

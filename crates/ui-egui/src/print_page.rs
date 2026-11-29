@@ -231,7 +231,13 @@ fn settings_panel(app: &mut WordApp, ui: &mut Ui, panel: Rect, lay: &DocLayout, 
             }
             choice(ui, "print_parity", &mut app.ui.print.parity, &PARITIES);
             let mut markup = app.session.prefs.print_markup;
-            if ui.checkbox(&mut markup, tl!("Print Markup")).changed() {
+            if ui
+                .checkbox(&mut markup, tl!("Print Markup"))
+                .on_hover_text(tl!(
+                    "Comments beside each page and tracked changes in PDFs, prints and images; a comment list at the end of web pages, Markdown and text."
+                ))
+                .changed()
+            {
                 let _ = app.run("file.printMarkup", json!({"value": markup}));
             }
             if ui.link(tl!("Page Setup")).clicked() {
