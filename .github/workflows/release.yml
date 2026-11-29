@@ -349,7 +349,7 @@ jobs:
         run: |
           python3 workflow/tools/release_notes.py "$SHA" "$RUNNER_TEMP/notes.md" \
             --repo "$GITHUB_REPOSITORY" --server "$GITHUB_SERVER_URL" --commit "$SHA" \
-            --changelog source/CHANGELOG.md --unreleased-as "$VERSION · ${SHA:0:8}"
+            --changelog source/docs/RELEASE_NOTES.md --unreleased-as "$VERSION · ${SHA:0:8}"
           printf "\n\n---\n\nBuilt from commit \`%s\`. \`SHA256SUMS.txt\` lists the SHA-256 of every file.\n" "$SHA" >> "$RUNNER_TEMP/notes.md"
           if [ -s "$RUNNER_TEMP/signing-notes.md" ]; then
             printf '\n### Signing status\n\n' >> "$RUNNER_TEMP/notes.md"

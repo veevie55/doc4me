@@ -1,14 +1,32 @@
 # รายงานตรวจสอบช่องว่างฟีเจอร์ Khiankrub → Doc4Me
 
-อัปเดตเมื่อ **28 November 2026 22:52 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`ab6d86a`) · target `veevie55/doc4me` · latest verified code push `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` (`main`, commit 2026-11-28 22:49:14 ICT · push ยืนยัน 22:49:26 ICT)
+อัปเดตเมื่อ **29 November 2026 11:29 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · code commit `2a9b7be7284924cd0af84db66679660f09b656bb` (2026-11-29 11:27:47 ICT; รอ push ยืนยัน)
 
 ## วิธีเปรียบเทียบ
 
-รัน `wordcraft-cli commands --json` ใน source และ `doc4me-cli commands --json` ใน target แล้วเทียบ command ID แบบตรงตัว: source มี **655** IDs, target มี **779** IDs, source-only **0**, target-only **124**. นอกจากนี้ตรวจ UI และโครงสร้าง DOCX/layout สำหรับฟีเจอร์ที่พฤติกรรมไม่ได้อยู่ใน command ID เพียงอย่างเดียว.
+ตรวจ command ID ใน source `37b31f6` และ target code commit `2a9b7be` จาก `CommandSpec::new` ของ engine: source มี **659** IDs, target มี **783** IDs, source-only **0**, target-only **124**. ตรวจ source diff จากรอบก่อน (`ab6d86a`) เพิ่มเติมทั้ง UI, DOCX, layout, บริการ host และข้อทดสอบ; command ID อย่างเดียวไม่ยืนยันความเทียบเท่าของพฤติกรรม.
 
-การเทียบ command ID รอบก่อนพบ source-only **0 รายการ** แต่ command catalog ไม่ครอบคลุมพฤติกรรม UI และบริการของ host ทั้งหมด การตรวจไฟล์ระดับโมดูลจึงติดตามช่องว่างเพิ่มเติมในตารางด้านล่าง; ณ push ล่าสุด ช่องว่าง production ที่ระบุในรายงานพอร์ตครบแล้ว ส่วน hover/performance modules เป็น test harness ไม่ใช่ฟีเจอร์ผู้ใช้. รายการช่องว่าง command 22 รายการจากรอบก่อนพอร์ตใน `fd75ccb` และยืนยันบน `main` แล้ว.
+การเทียบ command ID รอบก่อนพบ source-only **0 รายการ** แต่ command catalog ไม่ครอบคลุมพฤติกรรม UI และบริการของ host ทั้งหมด การตรวจไฟล์ระดับโมดูลจึงติดตามช่องว่างเพิ่มเติมในตารางด้านล่าง; ณ code commit `2a9b7be` ช่องว่าง production ที่ระบุในรายงานพอร์ตครบแล้ว ส่วน hover/performance modules เป็น test harness ไม่ใช่ฟีเจอร์ผู้ใช้. รายการช่องว่าง command 22 รายการจากรอบก่อนพอร์ตใน `fd75ccb` และยืนยันบน `main` แล้ว.
 
 ## รายการช่องว่างที่พบและผลการพอร์ต
+
+### ต้นฉบับ KrubOffice 0.9.0 / Khiankrub Web 0.22.0
+
+| ประเภท / หมวดหมู่ | ความสามารถที่ขาดก่อนรอบนี้ | หลักฐาน implementation ใน Doc4Me | สถานะ |
+|---|---|---|---|
+| เอกสาร › แม่แบบ | บันทึกข้อความราชการพร้อมตราครุฑ; บัญชีเงินสด บัญชีธนาคาร และรายงานยอดคงเหลือวัด | แม่แบบ `.docx` จริง 4 ไฟล์ใน `crates/engine/templates/`; `file.new` และแกลเลอรี File › New เปิดได้; `ATTRIBUTION.md` ระบุแหล่งที่มา | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| เอกสาร › แบบอักษร | เลือกฟอนต์/ขนาดเริ่มต้นของเอกสารใหม่; Design › Set as Default จดจำค่าจากเอกสาร | prefs `defaultFont` / `defaultFontSize`, UI Options › General และการสร้าง blank document; เอกสารเปิดอยู่และแม่แบบรักษาฟอนต์เดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| วัตถุ › ลำดับชั้น | `arrange.bringToFront`, `arrange.sendToBack` | command handlers, layout z-order ที่ Doc4Me มีอยู่, ribbon และ Object Pane; ค่า z-order บันทึกใน DOCX | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| วัตถุ › หน้า/หลังข้อความ | `arrange.bringInFrontOfText`, `arrange.sendBehindText` | command handlers, Layout › Arrange และ Object Pane ใช้ `Wrap` ของ Doc4Me | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| พิมพ์และส่งออก › หน้าพิมพ์ | ภาพย่อซ้าย, preview ขนาดใหญ่กลาง, การตั้งค่าขวา, Save a copy as พร้อมสัญลักษณ์ไฟล์ | `print_page.rs` เพิ่มสามส่วน, ตัวเลือกไฟล์มีป้ายสี/นามสกุล, Print Markup และ Page Setup; พิมพ์ผ่าน PDF/print dialog ของ host เช่นเดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| UI › รูปร่างและไม้บรรทัด | เลือก/แก้กล่องข้อความแล้วเปิด Shape pane; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup | `object_pane.rs` เปิดตาม context โดยรักษาตำแหน่ง caret; `canvas.rs` จัดการ double click | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| ไฟล์ › บันทึกบนเครือข่าย | SMB แชร์ที่ไม่รองรับ chmod/fsync ต้องบันทึก `.docx` ได้ | `safe_save.rs` ยอมรับเฉพาะข้อผิดพลาด Unsupported ของ chmod/fsync; ข้อผิดพลาดจริงยังไม่แทนที่ไฟล์เดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| หัวท้ายกระดาษ › เลขหน้า | เพิ่มเลขหน้าโดยไม่ลบข้อความเดิมใน header/footer | `insert.pageNumber` เพิ่มย่อหน้า/field และแทนที่เฉพาะย่อหน้าที่คำสั่งสร้างเอง; ตรวจ field ในตารางและกล่องข้อความ; ทดสอบ DOCX roundtrip | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+| UI › ตัวชี้เมาส์ | เมนูตัวชี้กว้างและเลื่อนดูรายการได้ | `pointer.rs` กำหนดความกว้างจากรายการและใช้ ScrollArea | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · รอ push |
+
+ฟีเจอร์ที่ตรวจพบ implementation เทียบเท่าอยู่ก่อนรอบนี้: ฟอนต์ Sarabun สำหรับ UI บน Linux (`theme.rs`), การจัดชื่อและไอคอนบนแถบ Mac, การปฏิเสธลิงก์แฝงอักขระควบคุม (`doc/link.rs`) และการกรองส่วน DOCX ที่ปลอมเป็นข้อมูลภายใน (`docx/read/embed.rs`). หน้าพิมพ์ของ Doc4Me ใช้ print dialog ของระบบสำหรับการเลือกเครื่องพิมพ์/แนวกระดาษ ขณะที่ Khiankrub มีตัวเลือกในแอป; Doc4Me แสดง preview และพิมพ์ทุกหน้าได้ผ่านเส้นทางของ host.
+
+### ช่องว่าง command จากรอบก่อน
 
 | ประเภท | Source command ID | ความสามารถใน Khiankrub | การปรับให้เข้ากับ Doc4Me | สถานะ |
 |---|---|---|---|---|
@@ -37,7 +55,7 @@
 
 ## ช่องว่างเพิ่มเติมจากการเทียบพฤติกรรมและโมดูล
 
-ตรวจ source `ab6d86a` เทียบ implementation จริงใน Doc4Me; สถานะ “ค้าง” หมายถึงยังไม่พบพฤติกรรมที่เทียบเท่าบน `main` ณ push ล่าสุด.
+ตรวจ source `ab6d86a` รอบก่อนและ source `37b31f6` รอบนี้เทียบ implementation จริงใน Doc4Me; สถานะ “ค้าง” หมายถึงยังไม่พบพฤติกรรมที่เทียบเท่าบน code commit ล่าสุด.
 
 | ประเภท | ความสามารถใน Khiankrub | สถานะใน Doc4Me | สถานะงาน |
 |---|---|---|---|
@@ -66,6 +84,8 @@
 - ช่องว่างด้านภูมิภาค/หน่วย, resize ตาราง และการตั้ง/ย้าย/ลบ tab stop บน ruler รวมอยู่ใน code push `6215d03`.
 
 ## Commit และ push
+
+โค้ดรอบ 0.9.0: commit `2a9b7be7284924cd0af84db66679660f09b656bb` เวลา 2026-11-29 11:27:47 ICT; รอ push ยืนยันบน `main`.
 
 | Commit | วันและเวลา commit (ICT) | งาน | push ไป `main` |
 |---|---|---|---|
@@ -96,6 +116,7 @@
 | `d372c42` | 2026-11-28 22:07:04 ICT | เพิ่มแผง Formatting สำหรับ Text, Paragraph, Page และ Design | push 2026-11-28 22:07:23 ICT; `origin/main` ยืนยัน SHA `d372c4264aadda3126193210edbaabbfd033a553` |
 | `b5818c2` | 2026-11-28 22:25:47 ICT | เพิ่ม Table Pane และ Object Pane สำหรับการจัดรูปแบบตามบริบท | push 2026-11-28 22:25:53 ICT; `origin/main` ยืนยัน SHA `b5818c296f4f2bba815dfac5fa277ed76ca5dffb` |
 | `97f3a94` | 2026-11-28 22:49:14 ICT | พอร์ตลายไทยบนแถบ, custom pointer, line-style previews และ Report a problem | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
+| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | รอ push |
 
 `fd75ccb` commit เวลา 2026-11-28 16:20:21 ICT, push เวลา 2026-11-28 16:20 ICT; `git ls-remote origin refs/heads/main` คืน `fd75ccb4bee4622a59df53d736350d4fee9dc429`. เวลาทั้งหมดในรายงานใช้เขตเวลา Asia/Bangkok.
 
@@ -109,5 +130,5 @@
 
 - Catalog source/target รอบก่อนเปรียบเทียบแล้ว: ไม่มี source-only command ID; behavioral gaps เพิ่มเติมอยู่ในตารางข้างต้น.
 - `cargo check --locked --offline` ผ่านสำหรับ desktop, CLI, web, engine, UI, DOCX, render และ PDF ณ `6215d03`; middle-click `bd5a2c7` ผ่าน UI/desktop/web check; Crop `5eaaeec` ผ่าน engine/UI/desktop/web check; alignment guides `e315da4` ผ่าน UI/desktop/web check; Define New Bullet `5570d26` ผ่าน engine/UI/desktop/CLI/web check; locale sort `1eb5219` และ collation `5983459` ผ่าน doc/engine/UI/desktop/CLI/web check; symbol fonts `2caed36` ผ่าน doc/formats/layout/engine/UI/desktop/CLI/web check; async save `d2943cf` ผ่าน `cargo fmt --all -- --check`, `cargo check --locked --offline -p doc4me-ui-egui` และ `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown`. ไม่ได้รันชุดทดสอบ.
-- `cargo fmt --all`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me` และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `97f3a94`; ไม่ได้รันชุดทดสอบ.
+- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me` และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`; engine 641/641 ผ่าน, targeted UI แม่แบบ/หน้าพิมพ์/preview/การบันทึกผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. ยังมี 8 failure ที่ไม่เกี่ยวกับรอบพอร์ต ได้แก่ i18n 5, keyboard 1, glyph 1, number widget 1; ไม่อ้างว่าชุด UI ทั้งหมดผ่าน.
 - รายละเอียดความสามารถและภาพประกอบอยู่ใน [`changelog.md`](../changelog.md).

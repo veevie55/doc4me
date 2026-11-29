@@ -1,10 +1,10 @@
 # Changelog และรายการความสามารถของ Doc4Me
 
-อัปเดตเมื่อ **28 November 2026 22:52 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **779 รายการ** · latest verified code push `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a`
+อัปเดตเมื่อ **29 November 2026 11:29 น. (Asia/Bangkok)** · ปลายทาง `main` (รอ push) · command catalog ของ Doc4Me **783 รายการ** · latest code commit `2a9b7be7284924cd0af84db66679660f09b656bb`
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
-การเปรียบเทียบ catalog ณ รอบนี้อ่าน JSON จาก `doc4me-cli commands --json` และ `wordcraft-cli commands --json`: Khiankrub มี **655** IDs, Doc4Me มี **779** IDs, และไม่มี ID ของ Khiankrub ที่ขาดใน Doc4Me (Doc4Me มีคำสั่งเพิ่มอีก **124** IDs).
+การเปรียบเทียบ command ID รอบนี้สแกน `CommandSpec::new` ของ code commit `2a9b7be` และ source `37b31f6`: Khiankrub มี **659** IDs, Doc4Me มี **783** IDs, และไม่มี ID ของ Khiankrub ที่ขาดใน Doc4Me (Doc4Me มีคำสั่งเพิ่มอีก **124** IDs).
 
 ## ภาพประกอบ
 
@@ -30,6 +30,28 @@ flowchart LR
   D --> E[บันทึก ส่งออก หรือพิมพ์]
   E --> B
 ```
+
+## v1.2.0 · ฟีเจอร์ Khiankrub Web 0.22.0 / KrubOffice 0.9.0
+
+- **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑ และแบบฟอร์มบัญชีวัดสามชนิดใน File › New. ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
+- **จัดวางวัตถุ:** รูปภาพ รูปร่าง และกล่องข้อความนำไปไว้หน้าสุด/หลังสุด หรือขยับทีละชั้นได้. คำสั่ง `arrange.bringToFront`, `arrange.bringInFrontOfText`, `arrange.sendBehindText` และ `arrange.sendToBack` อยู่ใน Layout › Arrange และ Object Pane; บันทึกลำดับใน `.docx`.
+- **พิมพ์และส่งออก:** File › Print มีภาพย่อของทุกหน้าด้านซ้าย ตัวอย่างหน้าขนาดใหญ่กลาง และการตั้งค่าด้านขวา. เลือกช่วงหน้า odd/even จำนวนสำเนา Print Markup, Page Setup และ Save a copy as ที่แสดงชนิดไฟล์. การเลือกเครื่องพิมพ์/แนวกระดาษสำหรับงานพิมพ์อยู่ใน dialog ของระบบ.
+- **แก้ไขได้สะดวกขึ้น:** แผงรูปร่างปรากฏขณะแก้กล่องข้อความโดยคง caret ไว้; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup; รายการตัวชี้เมาส์กว้างและเลื่อนได้.
+- **ความถูกต้องของไฟล์:** แทรกเลขหน้าแล้วรักษาเนื้อหา header/footer; บันทึกบน SMB share ที่ไม่รองรับ chmod/fsync ได้. แก้ recovery ที่เดิมยกเลิกการกู้คืนระหว่างโหลด และแก้การชนของ shortcut `F11` โดยใช้ `Alt+F1` สำหรับ Next Field.
+
+ภาพแสดงทางเข้าความสามารถรอบนี้:
+
+```mermaid
+flowchart LR
+  N[File › New] --> T[แม่แบบบันทึกข้อความ / บัญชีวัด]
+  O[Options › General] --> F[ฟอนต์และขนาดเอกสารใหม่]
+  D[Design › Set as Default] --> F
+  A[Layout › Arrange / Object Pane] --> Z[ลำดับชั้นและหน้า/หลังข้อความ]
+  P[File › Print] --> V[ภาพย่อและ preview]
+  P --> S[ตั้งค่าพิมพ์และบันทึกสำเนา]
+```
+
+ผลเทียบและตำแหน่ง implementation แยกตามประเภทอยู่ใน [รายงานตรวจสอบช่องว่าง](docs/khiankrub-feature-gap-audit.md).
 
 ## ประวัติการเปลี่ยนแปลงที่ส่งขึ้น `main`
 
@@ -62,6 +84,7 @@ flowchart LR
 | `d372c42` | 2026-11-28 22:07:04 ICT | เพิ่มแผง Formatting แบบปรับขนาดได้สำหรับ Text, Paragraph, Page และ Design; เปิด/ปิดจาก View และใช้ command เดิม | push 2026-11-28 22:07:23 ICT; `origin/main` ยืนยัน SHA `d372c4264aadda3126193210edbaabbfd033a553` |
 | `b5818c2` | 2026-11-28 22:25:47 ICT | เพิ่ม Table Pane และ Object Pane; แสดงคำสั่งตาม selection และใช้ command handlers เดิม | push 2026-11-28 22:25:53 ICT; `origin/main` ยืนยัน SHA `b5818c296f4f2bba815dfac5fa277ed76ca5dffb` |
 | `97f3a94` | 2026-11-28 22:49:14 ICT | เพิ่มลายไทยบนแถบ, custom pointer, ภาพตัวอย่าง line style และปุ่มรายงานปัญหา | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
+| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | รอ push ยืนยัน |
 
 เวลาที่แสดงเป็นเขตเวลาไทย (Asia/Bangkok); ทุก SHA ในรายการข้างต้นตรวจยืนยันกับ `origin/main` แล้วด้วย `git ls-remote origin refs/heads/main`.
 
@@ -277,7 +300,7 @@ flowchart LR
   S --> D[เก็บรหัสต้นฉบับไว้ในเอกสาร]
 ```
 
-ผลตรวจความสามารถที่พอร์ตแล้วและความสามารถที่ไม่ใช่ฟีเจอร์ผู้ใช้ อยู่ใน [รายงานตรวจสอบช่องว่าง](docs/khiankrub-feature-gap-audit.md); command catalog 779 รายการยังคงเป็นรายการคำสั่ง ณ code push ล่าสุด.
+ผลตรวจความสามารถที่พอร์ตแล้วและความสามารถที่ไม่ใช่ฟีเจอร์ผู้ใช้ อยู่ใน [รายงานตรวจสอบช่องว่าง](docs/khiankrub-feature-gap-audit.md); command catalog 783 รายการเป็นรายการคำสั่ง ณ code commit `2a9b7be`.
 
 ## รายการความสามารถทั้งหมด
 
@@ -348,7 +371,7 @@ flowchart LR
 | Effects | <code>design.effects</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
 | Fonts | <code>design.themeFonts</code> | — | <code>{&quot;heading&quot;: string, &quot;body&quot;?: string}</code> | เปลี่ยนสถานะ |
 | Paragraph Spacing | <code>design.paragraphSpacing</code> | — | <code>{&quot;value&quot;: &quot;default&#124;none&#124;compact&#124;tight&#124;open&#124;relaxed&#124;double&quot;}</code> | เปลี่ยนสถานะ |
-| Set as Default | <code>design.setDefault</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
+| Set as Default | <code>design.setDefault</code> | — | <code>{} → ฟอนต์และขนาดตัวอักษรของเอกสารใหม่</code> | อ่านข้อมูล / ควบคุม UI |
 | Style Set | <code>design.styleSet</code> | — | <code>{&quot;name&quot;: &quot;default&#124;basic&#124;lines&#124;shaded&#124;casual&#124;centered&#124;minimalist&#124;title&quot;}</code> | เปลี่ยนสถานะ |
 | Theme List | <code>design.themes</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Themes | <code>design.theme</code> | — | <code>{&quot;name&quot;: string}</code> | เปลี่ยนสถานะ |
@@ -553,9 +576,9 @@ flowchart LR
 | Close | <code>file.close</code> | Mod+W / Mod+F4 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Exit | <code>file.exit</code> | Alt+F4 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Info | <code>file.info</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
-| New | <code>file.new</code> | Mod+N | <code>{&quot;template&quot;?: &quot;blank&#124;sample&#124;letter&#124;resume&#124;report&quot;}</code> | อ่านข้อมูล / ควบคุม UI |
+| New | <code>file.new</code> | Mod+N | <code>{&quot;template&quot;?: &quot;blank&#124;sample&#124;letter&#124;resume&#124;report&#124;memo&#124;temple-cash&#124;temple-bank&#124;temple-balance&quot;}</code> | อ่านข้อมูล / ควบคุม UI |
 | Open | <code>file.open</code> | Mod+O / Mod+F12 / Mod+Alt+F2 | <code>{&quot;path&quot;: string, &quot;data&quot;?: base64 (the file&#x27;s bytes; `path` then only names it), &quot;password&quot;?: string (for a password-protected Word document)}</code> | อ่านข้อมูล / ควบคุม UI |
-| Options | <code>file.options</code> | — | <code>{&quot;pane&quot;?: &quot;general&#124;display&#124;proofing&#124;save&#124;typography&#124;language&#124;accessibility&#124;advanced&#124;trustCenter&#124;agents&quot;, &quot;author&quot;?: string, &quot;initials&quot;?: string, &quot;units&quot;?: &quot;inches&#124;centimeters&#124;millimeters&#124;points&#124;picas&quot;, &quot;typingReplacesSelection&quot;?: bool, &quot;insertKeyOvertype&quot;?: bool, &quot;overtype&quot;?: bool, &quot;marks&quot;?: {&quot;tabs&quot;?: bool, &quot;spaces&quot;?: bool, &quot;paragraphs&quot;?: bool, &quot;hidden&quot;?: bool}, &quot;checkSpelling&quot;?: bool, &quot;markGrammar&quot;?: bool, &quot;ignoreUppercase&quot;?: bool, &quot;ignoreNumbers&quot;?: bool, &quot;ignoreInternet&quot;?: bool, &quot;addWords&quot;?: [string], &quot;removeWords&quot;?: [string], &quot;pasteSame&quot;&#124;&quot;pasteBetween&quot;&#124;&quot;pasteOther&quot;?: &quot;keep&#124;merge&#124;text&quot; (Paste within this document, between documents, from other programs), &quot;logicalCursor&quot;?: bool, &quot;rtlDefault&quot;?: bool (Bidirectional text), &quot;grammarRules&quot;?: {&quot;capitalization&quot;&#124;&quot;repeated&quot;&#124;&quot;wordForms&quot;&#124;&quot;punctuation&quot;&#124;&quot;spacing&quot;?: bool} (Writing Style › Settings)} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings.</code> | อ่านข้อมูล / ควบคุม UI |
+| Options | <code>file.options</code> | — | <code>{&quot;pane&quot;?: &quot;general&#124;display&#124;proofing&#124;save&#124;typography&#124;language&#124;accessibility&#124;advanced&#124;trustCenter&#124;agents&quot;, &quot;author&quot;?: string, &quot;initials&quot;?: string, &quot;units&quot;?: &quot;inches&#124;centimeters&#124;millimeters&#124;points&#124;picas&quot;, &quot;defaultFont&quot;?: string หรือ &quot;auto&quot;, &quot;defaultFontSize&quot;?: points หรือ &quot;auto&quot;, &quot;typingReplacesSelection&quot;?: bool, &quot;insertKeyOvertype&quot;?: bool, &quot;overtype&quot;?: bool, &quot;marks&quot;?: {&quot;tabs&quot;?: bool, &quot;spaces&quot;?: bool, &quot;paragraphs&quot;?: bool, &quot;hidden&quot;?: bool}, &quot;checkSpelling&quot;?: bool, &quot;markGrammar&quot;?: bool, &quot;ignoreUppercase&quot;?: bool, &quot;ignoreNumbers&quot;?: bool, &quot;ignoreInternet&quot;?: bool, &quot;addWords&quot;?: [string], &quot;removeWords&quot;?: [string], &quot;pasteSame&quot;&#124;&quot;pasteBetween&quot;&#124;&quot;pasteOther&quot;?: &quot;keep&#124;merge&#124;text&quot; (Paste within this document, between documents, from other programs), &quot;logicalCursor&quot;?: bool, &quot;rtlDefault&quot;?: bool (Bidirectional text), &quot;grammarRules&quot;?: {&quot;capitalization&quot;&#124;&quot;repeated&quot;&#124;&quot;wordForms&quot;&#124;&quot;punctuation&quot;&#124;&quot;spacing&quot;?: bool} (Writing Style › Settings)} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings.</code> | อ่านข้อมูล / ควบคุม UI |
 | Print | <code>file.print</code> | Mod+P / Mod+Shift+F12 / Mod+F2 / Mod+Alt+I | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Save | <code>file.save</code> | Mod+S / Shift+F12 / Alt+Shift+F2 | <code>{&quot;path&quot;?: string, &quot;password&quot;?: string (encrypt this and later saves with it, as file.encrypt does), &quot;markup&quot;?: bool (Print Markup for a PDF, PNG, HTML, Markdown or text copy: comments shown; default file.printMarkup)}</code> | อ่านข้อมูล / ควบคุม UI |
 | Save As | <code>file.saveAs</code> | F12 | <code>{&quot;path&quot;: string, &quot;password&quot;?: string, &quot;markup&quot;?: bool (as file.save)}</code> | อ่านข้อมูล / ควบคุม UI |
@@ -583,7 +606,7 @@ flowchart LR
 | Inspect Document | <code>file.inspect</code> | — | <code>{&quot;remove&quot;?: [&quot;comments&quot;, &quot;revisions&quot;, &quot;properties&quot;, &quot;hidden&quot;, &quot;headers&quot;]}</code> | เปลี่ยนสถานะ |
 | Properties | <code>file.properties</code> | — | <code>{&quot;title&quot;?, &quot;subject&quot;?, &quot;author&quot;?, &quot;keywords&quot;?, &quot;comments&quot;?, &quot;category&quot;?, &quot;custom&quot;?: {name: string &#124; null (removes)}}</code> | เปลี่ยนสถานะ |
 | Protect Document | <code>file.protect</code> | — | <code>{&quot;mode&quot;: &quot;none&#124;readOnly&#124;comments&#124;trackedChanges&quot;}</code> | เปลี่ยนสถานะ |
-| Recover Unsaved Documents | <code>file.recover</code> | — | <code>{&quot;restore&quot;?: recoveryId, &quot;discard&quot;?: recoveryId, &quot;refresh&quot;?: true}; desktop only</code> | เปลี่ยนสถานะ |
+| Recover Unsaved Documents | <code>file.recover</code> | — | <code>{&quot;restore&quot;?: recoveryId, &quot;discard&quot;?: recoveryId, &quot;refresh&quot;?: true}; desktop only</code> | อ่านข้อมูล / ควบคุม UI |
 | Rename Document | <code>file.rename</code> | — | <code>{&quot;name&quot;: string (document name without its extension)}</code> | อ่านข้อมูล / ควบคุม UI |
 | Update Field | <code>fields.updateLinked</code> | Mod+Shift+F7 | <code>{}: update the selected linked field, or every unlocked linked field when the selection has none</code> | เปลี่ยนสถานะ |
 | Version History | <code>file.versions</code> | — | <code>{&quot;save&quot;?: label, &quot;restore&quot;?: index}</code> | อ่านข้อมูล / ควบคุม UI |
@@ -1265,7 +1288,7 @@ flowchart LR
 | Insert Page Field | <code>insert.pageField</code> | Alt+Shift+P | <code>{}</code> | เปลี่ยนสถานะ |
 | Insert Time Field | <code>insert.timeField</code> | Alt+Shift+T | <code>{}</code> | เปลี่ยนสถานะ |
 | Lock Fields | <code>fields.lock</code> | Mod+F11 | <code>{}</code> | เปลี่ยนสถานะ |
-| Next Field | <code>fields.next</code> | F11 / Alt+F1 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
+| Next Field | <code>fields.next</code> | Alt+F1 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Previous Field | <code>fields.previous</code> | Shift+F11 / Alt+Shift+F1 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Selected Fields | <code>fields.selected</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Toggle Field Codes | <code>fields.toggleCode</code> | Shift+F9 | <code>{}</code> | เปลี่ยนสถานะ |
@@ -1274,11 +1297,13 @@ flowchart LR
 </details>
 
 <details>
-<summary>Layout › Arrange — 14 รายการ</summary>
+<summary>Layout › Arrange — 18 รายการ</summary>
 
 | ความสามารถ | Command ID | คีย์ลัด | รายละเอียด / พารามิเตอร์ | ประเภท |
 |---|---|---|---|---|
 | Align | <code>arrange.align</code> | — | <code>{&quot;value&quot;: &quot;left&#124;center&#124;right&quot;}</code> | เปลี่ยนสถานะ |
+| Bring in Front of Text | <code>arrange.bringInFrontOfText</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
+| Bring to Front | <code>arrange.bringToFront</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
 | Bring Forward | <code>arrange.bringForward</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
 | Copy to | <code>arrange.copyTo</code> | — | <code>{&quot;x&quot;: pt, &quot;y&quot;: pt, &quot;page&quot;?: n} (Ctrl+drag: copy the selected object to this page point; the original and clipboard stay unchanged)</code> | เปลี่ยนสถานะ |
 | Group | <code>arrange.group</code> | — | <code>{}  (groups the selected pictures, shapes and text boxes: the selected one plus those added with select.addObject)</code> | เปลี่ยนสถานะ |
@@ -1289,6 +1314,8 @@ flowchart LR
 | Rotation | <code>arrange.rotation</code> | — | <code>{&quot;degrees&quot;: number, &quot;flipH&quot;?: bool, &quot;flipV&quot;?: bool}  (the exact angle, clockwise, of the selected picture, shape or text box; normalised to 0–360)</code> | เปลี่ยนสถานะ |
 | Selection Pane | <code>arrange.selectionPane</code> | Alt+F10 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Send Backward | <code>arrange.sendBackward</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
+| Send Behind Text | <code>arrange.sendBehindText</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
+| Send to Back | <code>arrange.sendToBack</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
 | Ungroup | <code>arrange.ungroup</code> | — | <code>{}</code> | เปลี่ยนสถานะ |
 | Wrap Text | <code>arrange.wrap</code> | — | <code>{&quot;wrap&quot;: &quot;inline&#124;square&#124;tight&#124;through&#124;topAndBottom&#124;behindText&#124;inFrontOfText&quot;}</code> | เปลี่ยนสถานะ |
 | Wrap Text Sides | <code>arrange.wrapText</code> | — | <code>{&quot;side&quot;: &quot;bothSides&#124;left&#124;right&#124;largest&quot;}  (the sides of the selected Square, Tight or Through object text flows on; largest: the wider side, line by line)</code> | เปลี่ยนสถานะ |
@@ -2310,7 +2337,7 @@ flowchart LR
 
 ## การตรวจสอบ
 
-- เปรียบเทียบ catalog: Khiankrub **655** IDs; Doc4Me **779** IDs; missing source IDs **0**.
+- เปรียบเทียบ code command IDs: Khiankrub `37b31f6` **659** IDs; Doc4Me `2a9b7be` **783** IDs; missing source IDs **0**.
 - รายการช่องว่างที่เคยระบุ 22 รายการและผลตรวจ UI เพิ่มเติมแสดงในรายงานช่องว่างแยกต่างหาก.
-- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me`, และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่าน; ไม่ได้รันชุดทดสอบ.
-- commit `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` commit เวลา 2026-11-28 22:49:14 ICT และ push/ยืนยันกับ `origin/main` เวลา 22:49:26 ICT.
+- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me`, และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`. Engine 641/641 ผ่าน; targeted UI สำหรับแม่แบบ/หน้าพิมพ์/preview/การดาวน์โหลดผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. เหลือ 8 รายการ i18n/keyboard/glyph/widget ที่มีอยู่ก่อนยังไม่ผ่าน.
+- code commit `2a9b7be7284924cd0af84db66679660f09b656bb` เวลา 2026-11-29 11:27:47 ICT; รอ push ยืนยันกับ `origin/main`.
