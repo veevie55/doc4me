@@ -1,6 +1,6 @@
 # Changelog และรายการความสามารถของ Doc4Me
 
-อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `3c9c407051af2f3093e565143a20be5bc9a5aab9`
+อัปเดตเมื่อ **29 November 2026 15:49 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `3c9c407051af2f3093e565143a20be5bc9a5aab9`
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
@@ -17,6 +17,7 @@
 | ![Review](docs/images/review.png) |
 | ![เอกสารภาษาไทย](docs/images/thai.png) |
 | ![Dark mode](docs/images/dark.png) |
+| ![แม่แบบใหม่ใน v1.2.0](docs/images/v1.2.0-templates.png) |
 
 ## วงจรการทำงานของเอกสาร
 
@@ -83,6 +84,7 @@ flowchart LR
 | `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงานฟีเจอร์, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `3c9c407` | 2026-11-29 15:41:25 ICT | รวม Print Markup ไว้ในแผงตั้งค่าพิมพ์จุดเดียว พร้อม test กันการแสดงซ้ำ | push 2026-11-29 15:41:42 ICT; `origin/main` ยืนยัน SHA `3c9c407051af2f3093e565143a20be5bc9a5aab9` |
+| `b317539` | 2026-11-29 15:48:49 ICT | อัปเดต README สำหรับ v1.2.0 พร้อมภาพแกลเลอรีแม่แบบ และปรับ release notes | push 2026-11-29 15:48:51 ICT; `origin/main` ยืนยัน SHA `b3175395b1635edb4e1e7431aa9b185d8ff49a27` |
 
 เวลาที่แสดงเป็นเขตเวลาไทย (Asia/Bangkok); ทุก SHA ในรายการข้างต้นตรวจยืนยันกับ `origin/main` แล้วด้วย `git ls-remote origin refs/heads/main`.
 
