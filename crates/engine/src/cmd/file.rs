@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"name": string (document name without its extension)}"#)
             .pure(),
         CommandSpec::new("file.new", "New", "File", new).key("Mod+N")
-            .params(r#"{"template"?: "blank|sample|letter|resume|report|memo|temple-cash|temple-bank|temple-balance"}"#)
+            .params(r#"{"template"?: "blank|sample|letter|resume|report|memo"}"#)
             .pure(),
         CommandSpec::new("file.open", "Open", "File", open)
             .key("Mod+O / Mod+F12 / Mod+Alt+F2")
@@ -254,7 +254,7 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
         "letter" => crate::sample::letter(),
         "resume" => crate::sample::resume(),
         "report" => crate::sample::report(),
-        "memo" | "temple-cash" | "temple-bank" | "temple-balance" => {
+        "memo" => {
             crate::sample::docx_template(template).ok_or_else(|| CmdError::Failed("bundled template could not be opened".into()))?
         }
         _ => {

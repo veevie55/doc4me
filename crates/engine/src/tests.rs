@@ -2497,7 +2497,7 @@ fn document_id_changes_only_when_the_document_is_replaced() {
 #[test]
 fn thai_templates_open_as_real_documents() {
     let mut session = s();
-    for template in ["memo", "temple-cash", "temple-bank", "temple-balance"] {
+    for template in ["memo"] {
         run(&mut session, "file.new", json!({"template": template}));
         assert!(session.doc.paragraph_count() > 1, "{template} must contain its document content");
         assert!(session.path.is_none(), "{template} opens as a new unsaved document");

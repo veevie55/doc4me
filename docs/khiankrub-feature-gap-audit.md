@@ -2,6 +2,8 @@
 
 อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · feature code `2a9b7be7284924cd0af84db66679660f09b656bb` (push 2026-11-29 11:32:04 ICT); Print UI polish `3c9c407051af2f3093e565143a20be5bc9a5aab9` (push 2026-11-29 15:41:42 ICT)
 
+หมายเหตุ: แม่แบบบัญชีสามชนิดในรายการด้านล่างถูกถอดออกจากซอร์สและแกลเลอรีในวันที่ 29 พฤศจิกายน 2026 ตามคำสั่งเจ้าของโครงการ และไม่ควรนำกลับมาใช้ในรุ่นต่อไป
+
 ## วิธีเปรียบเทียบ
 
 ตรวจ command ID ใน source `37b31f6` และ target code commit `2a9b7be` จาก `CommandSpec::new` ของ engine: source มี **659** IDs, target มี **783** IDs, source-only **0**, target-only **124**. ตรวจ source diff จากรอบก่อน (`ab6d86a`) เพิ่มเติมทั้ง UI, DOCX, layout, บริการ host และข้อทดสอบ; command ID อย่างเดียวไม่ยืนยันความเทียบเท่าของพฤติกรรม.
@@ -14,7 +16,7 @@
 
 | ประเภท / หมวดหมู่ | ความสามารถที่ขาดก่อนรอบนี้ | หลักฐาน implementation ใน Doc4Me | สถานะ |
 |---|---|---|---|
-| เอกสาร › แม่แบบ | บันทึกข้อความราชการพร้อมตราครุฑ; บัญชีเงินสด บัญชีธนาคาร และรายงานยอดคงเหลือวัด | แม่แบบ `.docx` จริง 4 ไฟล์ใน `crates/engine/templates/`; `file.new` และแกลเลอรี File › New เปิดได้; `ATTRIBUTION.md` ระบุแหล่งที่มา | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
+| เอกสาร › แม่แบบ | บันทึกข้อความราชการพร้อมตราครุฑ; บัญชีเงินสด บัญชีธนาคาร และรายงานยอดคงเหลือ | แม่แบบ `.docx` จริง 4 ไฟล์ในรุ่นที่พอร์ต; แม่แบบบัญชีสามไฟล์ถูกถอดจาก source/gallery ใน 2026-11-29; บันทึกข้อความยังอยู่; `ATTRIBUTION.md` เก็บที่มาไว้สำหรับ release เก่า | บันทึกข้อความยังใช้ · แม่แบบบัญชีถอดแล้วใน 2026-11-29 · ห้ามนำกลับมาใช้ |
 | เอกสาร › แบบอักษร | เลือกฟอนต์/ขนาดเริ่มต้นของเอกสารใหม่; Design › Set as Default จดจำค่าจากเอกสาร | prefs `defaultFont` / `defaultFontSize`, UI Options › General และการสร้าง blank document; เอกสารเปิดอยู่และแม่แบบรักษาฟอนต์เดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | วัตถุ › ลำดับชั้น | `arrange.bringToFront`, `arrange.sendToBack` | command handlers, layout z-order ที่ Doc4Me มีอยู่, ribbon และ Object Pane; ค่า z-order บันทึกใน DOCX | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | วัตถุ › หน้า/หลังข้อความ | `arrange.bringInFrontOfText`, `arrange.sendBehindText` | command handlers, Layout › Arrange และ Object Pane ใช้ `Wrap` ของ Doc4Me | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |

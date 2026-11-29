@@ -1,15 +1,12 @@
 //! Built-in sample documents and templates (original text, generated in code).
 
 /// Template ids offered by File › New, in gallery order.
-pub const TEMPLATE_IDS: [&str; 9] = ["blank", "sample", "letter", "resume", "report", "memo", "temple-cash", "temple-bank", "temple-balance"];
+pub const TEMPLATE_IDS: [&str; 6] = ["blank", "sample", "letter", "resume", "report", "memo"];
 
-/// The Thai official memo and temple accounting forms supplied with Khiankrub.
+/// The Thai official memo supplied with Doc4Me.
 pub fn docx_template(id: &str) -> Option<Document> {
     let bytes: &[u8] = match id {
         "memo" => include_bytes!("../templates/memo.docx"),
-        "temple-cash" => include_bytes!("../templates/temple-cash.docx"),
-        "temple-bank" => include_bytes!("../templates/temple-bank.docx"),
-        "temple-balance" => include_bytes!("../templates/temple-balance.docx"),
         _ => return None,
     };
     doc4me_docx::read(bytes).ok()

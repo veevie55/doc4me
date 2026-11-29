@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the three accounting templates from File › New, their bundled documents, and the template gallery. They are permanently excluded from future builds.
+
+## [1.2.0] - 2026-11-29
+
 ### New in v1.2.0
 
 - Added an official Thai memo template and three temple accounting templates to File › New.

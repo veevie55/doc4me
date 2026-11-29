@@ -17,7 +17,6 @@
 | ![Review](docs/images/review.png) |
 | ![เอกสารภาษาไทย](docs/images/thai.png) |
 | ![Dark mode](docs/images/dark.png) |
-| ![แม่แบบใหม่ใน v1.2.0](docs/images/v1.2.0-templates.png) |
 
 ## วงจรการทำงานของเอกสาร
 
@@ -30,9 +29,13 @@ flowchart LR
   E --> B
 ```
 
-## v1.2.0 · ฟีเจอร์
+## [Unreleased]
 
-- **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑ และแบบฟอร์มบัญชีวัดสามชนิดใน File › New. ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
+- **ถอดแม่แบบบัญชีออก:** ลบแม่แบบบัญชีสามชนิดออกจาก File › New, command catalog, ไฟล์ประกอบ และการแปลข้อความ; ไม่นำกลับมาในรุ่นถัดไป
+
+## v1.2.0 · ฟีเจอร์ในรุ่นที่เผยแพร่
+
+- **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑและแบบฟอร์มบัญชีสามชนิดใน File › New; แบบฟอร์มบัญชีถูกถอดในซอร์สรุ่นปัจจุบันตามบันทึก [การตัดสินใจ](docs/decisions/exclude-accounting-templates.md). ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
 - **จัดวางวัตถุ:** รูปภาพ รูปร่าง และกล่องข้อความนำไปไว้หน้าสุด/หลังสุด หรือขยับทีละชั้นได้. คำสั่ง `arrange.bringToFront`, `arrange.bringInFrontOfText`, `arrange.sendBehindText` และ `arrange.sendToBack` อยู่ใน Layout › Arrange และ Object Pane; บันทึกลำดับใน `.docx`.
 - **พิมพ์และส่งออก:** File › Print มีภาพย่อของทุกหน้าด้านซ้าย ตัวอย่างหน้าขนาดใหญ่กลาง และการตั้งค่าด้านขวา. เลือกช่วงหน้า odd/even จำนวนสำเนา Print Markup เพียงจุดเดียวในแผงการตั้งค่า, Page Setup และ Save a copy as ที่แสดงชนิดไฟล์. การเลือกเครื่องพิมพ์/แนวกระดาษสำหรับงานพิมพ์อยู่ใน dialog ของระบบ.
 - **แก้ไขได้สะดวกขึ้น:** แผงรูปร่างปรากฏขณะแก้กล่องข้อความโดยคง caret ไว้; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup; รายการตัวชี้เมาส์กว้างและเลื่อนได้.
@@ -42,7 +45,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  N[File › New] --> T[แม่แบบบันทึกข้อความ / บัญชีวัด]
+  N[File › New] --> T[แม่แบบบันทึกข้อความ]
   O[Options › General] --> F[ฟอนต์และขนาดเอกสารใหม่]
   D[Design › Set as Default] --> F
   A[Layout › Arrange / Object Pane] --> Z[ลำดับชั้นและหน้า/หลังข้อความ]
@@ -576,7 +579,7 @@ flowchart LR
 | Close | <code>file.close</code> | Mod+W / Mod+F4 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Exit | <code>file.exit</code> | Alt+F4 | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
 | Info | <code>file.info</code> | — | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |
-| New | <code>file.new</code> | Mod+N | <code>{&quot;template&quot;?: &quot;blank&#124;sample&#124;letter&#124;resume&#124;report&#124;memo&#124;temple-cash&#124;temple-bank&#124;temple-balance&quot;}</code> | อ่านข้อมูล / ควบคุม UI |
+| New | <code>file.new</code> | Mod+N | <code>{&quot;template&quot;?: &quot;blank&#124;sample&#124;letter&#124;resume&#124;report&#124;memo&quot;}</code> | อ่านข้อมูล / ควบคุม UI |
 | Open | <code>file.open</code> | Mod+O / Mod+F12 / Mod+Alt+F2 | <code>{&quot;path&quot;: string, &quot;data&quot;?: base64 (the file&#x27;s bytes; `path` then only names it), &quot;password&quot;?: string (for a password-protected Word document)}</code> | อ่านข้อมูล / ควบคุม UI |
 | Options | <code>file.options</code> | — | <code>{&quot;pane&quot;?: &quot;general&#124;display&#124;proofing&#124;save&#124;typography&#124;language&#124;accessibility&#124;advanced&#124;trustCenter&#124;agents&quot;, &quot;author&quot;?: string, &quot;initials&quot;?: string, &quot;units&quot;?: &quot;inches&#124;centimeters&#124;millimeters&#124;points&#124;picas&quot;, &quot;defaultFont&quot;?: string หรือ &quot;auto&quot;, &quot;defaultFontSize&quot;?: points หรือ &quot;auto&quot;, &quot;typingReplacesSelection&quot;?: bool, &quot;insertKeyOvertype&quot;?: bool, &quot;overtype&quot;?: bool, &quot;marks&quot;?: {&quot;tabs&quot;?: bool, &quot;spaces&quot;?: bool, &quot;paragraphs&quot;?: bool, &quot;hidden&quot;?: bool}, &quot;checkSpelling&quot;?: bool, &quot;markGrammar&quot;?: bool, &quot;ignoreUppercase&quot;?: bool, &quot;ignoreNumbers&quot;?: bool, &quot;ignoreInternet&quot;?: bool, &quot;addWords&quot;?: [string], &quot;removeWords&quot;?: [string], &quot;pasteSame&quot;&#124;&quot;pasteBetween&quot;&#124;&quot;pasteOther&quot;?: &quot;keep&#124;merge&#124;text&quot; (Paste within this document, between documents, from other programs), &quot;logicalCursor&quot;?: bool, &quot;rtlDefault&quot;?: bool (Bidirectional text), &quot;grammarRules&quot;?: {&quot;capitalization&quot;&#124;&quot;repeated&quot;&#124;&quot;wordForms&quot;&#124;&quot;punctuation&quot;&#124;&quot;spacing&quot;?: bool} (Writing Style › Settings)} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings.</code> | อ่านข้อมูล / ควบคุม UI |
 | Print | <code>file.print</code> | Mod+P / Mod+Shift+F12 / Mod+F2 / Mod+Alt+I | <code>{}</code> | อ่านข้อมูล / ควบคุม UI |

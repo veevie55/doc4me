@@ -17,6 +17,8 @@ The following original pointer illustrations were made for KrubOffice by Chanon 
 
 ## Khiankrub document templates
 
+The three accounting form entries below describe the archived v1.2.0 release only. Their source files were removed on 2026-11-29; they are excluded from current and future builds.
+
 | File | Author | Description | License | Use |
 |---|---|---|---|---|
 | `crates/engine/templates/memo.docx` | Chanon Sarasuk | Thai official memo (บันทึกข้อความ) in the layout of the Regulation of the Prime Minister's Office on Correspondence (ระเบียบสำนักนายกรัฐมนตรีว่าด้วยงานสารบรรณ): made by the owner in KhianKrub (2026-11-23 to 11-28), given 2026-11-28; the emblem picture made greyscale (16 levels) to shrink the file. The guidance text is the owner's own; the sample office number, date and addressee are neutral placeholders. Contains the Thai state Garuda emblem (ตราครุฑ) that the regulation prescribes at the top of every memo, a line drawing supplied by the owner in the file, from the Royal Thai Army's Fort Surasi hospital e-form page (https://fortsurasi.rta.mi.th/srshos-e-form/Content/ตราครุฑ); the emblem is a Thai state emblem whose use is governed by Thai law, not by this licence | MIT OR Apache-2.0 (document); Garuda emblem: Thai state emblem, not covered by this licence | KhianKrub template gallery (`file.new` template `memo`); no Microsoft assets |
