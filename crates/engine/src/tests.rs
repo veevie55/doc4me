@@ -2494,6 +2494,59 @@ fn document_id_changes_only_when_the_document_is_replaced() {
     assert_ne!(s.document_id(), second);
 }
 
+#[test]
+fn thai_templates_open_as_real_documents() {
+    let mut session = s();
+    for template in ["memo", "temple-cash", "temple-bank", "temple-balance"] {
+        run(&mut session, "file.new", json!({"template": template}));
+        assert!(session.doc.paragraph_count() > 1, "{template} must contain its document content");
+        assert!(session.path.is_none(), "{template} opens as a new unsaved document");
+    }
+}
+
+#[test]
+fn default_font_settings_affect_only_new_blank_documents() {
+    let mut session = s();
+    let original = session.doc.styles.default_chr.clone();
+    run(&mut session, "file.options", json!({"defaultFont": "Georgia", "defaultFontSize": 13.5}));
+    assert_eq!(session.doc.styles.default_chr, original);
+    run(&mut session, "file.new", json!({"template": "blank"}));
+    assert_eq!(session.doc.styles.default_chr.font.as_deref(), Some("Georgia"));
+    assert_eq!(session.doc.styles.default_chr.size, Some(13.5));
+    run(&mut session, "file.options", json!({"defaultFont": "auto", "defaultFontSize": "auto"}));
+    run(&mut session, "file.new", json!({}));
+    assert_eq!(session.doc.styles.default_chr.font.as_deref(), Some(doc4me_doc::styles::BODY_FONT));
+    assert_eq!(session.doc.styles.default_chr.size, Some(12.0));
+}
+
+#[test]
+fn adding_page_number_keeps_existing_header_content() {
+    let mut session = s();
+    let header = run(&mut session, "insert.header", json!({"text": "Keep this header"}))["story"].as_u64().unwrap() as u32;
+    run(&mut session, "insert.pageNumber", json!({"position": "top"}));
+    let story = StoryRef::Part(header);
+    let before = session.doc.story(story).unwrap().len();
+    assert!(session.doc.plain_text(story).contains("Keep this header"));
+    assert!(before >= 2, "page number is added beside the existing header");
+    run(&mut session, "insert.pageNumber", json!({"position": "top"}));
+    assert_eq!(session.doc.story(story).unwrap().len(), before, "repeated insertion does not add another number");
+    assert!(session.doc.plain_text(story).contains("Keep this header"));
+    let reopened = doc4me_docx::read(&doc4me_docx::write(&session.doc).unwrap()).unwrap();
+    let header = reopened.last_section.headers.default.unwrap();
+    let story = StoryRef::Part(header);
+    assert!(reopened.plain_text(story).contains("Keep this header"));
+    assert_eq!(
+        reopened
+            .para_paths(story)
+            .iter()
+            .filter_map(|path| reopened.para(story, path))
+            .flat_map(|para| &para.objects)
+            .filter(|object| { matches!(object, doc4me_doc::para::InlineObject::Field { instr, .. } if instr.trim().eq_ignore_ascii_case("PAGE")) })
+            .count(),
+        1,
+    );
+}
+
 /// Envelopes, Labels and Finish & Merge make a new, untitled document, as Word does, and like New
 /// its undo history starts afresh. Undo/Redo across the swap put the wrong document under a file
 /// (Undo, Save As, Redo, Save wrote the envelope over the saved file), so it isn't offered; the UI

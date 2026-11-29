@@ -2466,6 +2466,7 @@ fn rulers(app: &mut WordApp, ui: &mut Ui, h: Rect, v: Rect, rects: &[Rect], layo
     hp.rect_filled(bar, 0.0, t.ruler_margin);
     let text = Rect::from_min_max(pos2(x0 + page.body.x * scale, bar.min.y), pos2(x0 + page.body.right() * scale, bar.max.y));
     hp.rect_filled(text, 0.0, t.ruler);
+    page_setup_on_double_click(app, ui, bar.intersect(h), "ruler_h_page_setup");
     let rp = app.session.doc.para_at(&app.session.sel.focus).map(|para| app.session.doc.styles.resolve_para(&para.props));
     // Graduations in the File › Options unit.
     let (unit, div, step) = ruler_scale(app.session.units());
@@ -2579,6 +2580,7 @@ fn rulers(app: &mut WordApp, ui: &mut Ui, h: Rect, v: Rect, rects: &[Rect], layo
     vp.rect_filled(vbar, 0.0, t.ruler_margin);
     let (te, be) = (y0 + page.body.y * scale, y0 + page.body.bottom() * scale);
     vp.rect_filled(Rect::from_min_max(pos2(vbar.min.x, te), pos2(vbar.max.x, be)), 0.0, t.ruler);
+    page_setup_on_double_click(app, ui, vbar.intersect(v), "ruler_v_page_setup");
     for (edge, ey) in [(MarginEdge::Top, te), (MarginEdge::Bottom, be)] {
         let zone = Rect::from_min_max(pos2(vbar.min.x, ey - 4.0), pos2(vbar.max.x, ey + 4.0));
         margin_handle(app, ui, edge, zone, |p| (p.y - y0) / scale, &sect);
@@ -2617,6 +2619,13 @@ enum RulerMark {
     Label(i32),
     /// A tick line, `len` screen points long.
     Tick(f32),
+}
+
+/// Double-click a ruler to open Page Setup.
+fn page_setup_on_double_click(app: &mut WordApp, ui: &Ui, area: Rect, id: &str) {
+    if area.is_positive() && ui.interact(area, ui.id().with(id), Sense::click()).double_clicked() {
+        let _ = app.run("ui.dialog", json!({"name": "pageSetup"}));
+    }
 }
 
 /// The marks of a horizontal ruler with their distance from the page's start edge (points along

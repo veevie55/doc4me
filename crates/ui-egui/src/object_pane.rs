@@ -18,7 +18,21 @@ enum Kind {
 }
 
 pub fn show(app: &mut WordApp, ui: &mut Ui) {
-    if !app.session.view.object_pane {
+    // Editing inside a text box opens the same shape controls without moving the caret.
+    let text_box = if crate::ribbon::has_shape_selected(&app.session) {
+        None
+    } else {
+        doc4me_engine::cmd::objects::text_box_target(&app.session).and_then(|(pos, _)| {
+            let end = doc4me_doc::Pos { off: pos.off.checked_add(doc4me_doc::para::OBJ.len_utf8())?, ..pos.clone() };
+            Some(doc4me_engine::Selection { anchor: pos, focus: end })
+        })
+    };
+    let closed_id = egui::Id::new("editing_text_box_object_pane_closed");
+    if text_box.is_none() {
+        ui.ctx().data_mut(|data| data.remove::<bool>(closed_id));
+    }
+    let hidden = ui.ctx().data(|data| data.get_temp::<bool>(closed_id)).unwrap_or(false);
+    if !app.session.view.object_pane && (text_box.is_none() || hidden) {
         return;
     }
     let kind = if doc4me_engine::cmd::smart_art::selected_smart_art(&app.session).is_some() {
@@ -28,6 +42,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             Some((_, doc4me_doc::para::InlineObject::Image { .. })) => Some(Kind::Picture),
             Some((_, doc4me_doc::para::InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() => Some(Kind::Chart),
             Some((_, doc4me_doc::para::InlineObject::Shape { .. })) => Some(Kind::Shape),
+            _ if text_box.is_some() => Some(Kind::Shape),
             _ => None,
         }
     };
@@ -46,20 +61,61 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
         .show(ui, |ui| {
             crate::ribbon_keys::stop(ui, crate::ribbon_keys::Region::Pane, ui.max_rect());
             if crate::panes::header(ui, title) {
-                let _ = app.run("view.objectPane", json!({"value": false}));
+                if text_box.is_some() && !app.session.view.object_pane {
+                    ui.ctx().data_mut(|data| data.insert_temp(closed_id, true));
+                } else {
+                    let _ = app.run("view.objectPane", json!({"value": false}));
+                }
                 return;
             }
             let Some(kind) = kind else {
                 ui.label(tl!("Select a picture, shape, chart or SmartArt graphic to edit its formatting."));
                 return;
             };
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match kind {
-                Kind::Shape => shape(app, ui),
-                Kind::Picture => picture(app, ui),
-                Kind::Chart => chart(app, ui),
-                Kind::SmartArt => smart_art(app, ui),
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                let previous = text_box.as_ref().map(|boxed| std::mem::replace(&mut app.session.sel, boxed.clone()));
+                let had_dialog = app.dialog.is_some();
+                arrange_order(app, ui);
+                match kind {
+                    Kind::Shape => shape(app, ui),
+                    Kind::Picture => picture(app, ui),
+                    Kind::Chart => chart(app, ui),
+                    Kind::SmartArt => smart_art(app, ui),
+                }
+                if let (Some(boxed), Some(caret)) = (&text_box, previous)
+                    && app.session.sel == *boxed
+                    && (had_dialog || app.dialog.is_none())
+                {
+                    app.session.sel = caret;
+                }
             });
         });
+}
+
+fn arrange_order(app: &mut WordApp, ui: &mut Ui) {
+    let floating = doc4me_engine::cmd::objects::selected(&app.session)
+        .and_then(|(_, object)| object.frame().map(|(_, _, frame)| frame.wrap != doc4me_doc::para::Wrap::Inline))
+        .unwrap_or(false);
+    section(ui, "Arrange", |ui| {
+        for (label, command) in [
+            ("Bring to Front", "arrange.bringToFront"),
+            ("Bring Forward", "arrange.bringForward"),
+            ("Send Backward", "arrange.sendBackward"),
+            ("Send to Back", "arrange.sendToBack"),
+        ] {
+            if ui.add_enabled(floating, egui::Button::new(tl!(label))).clicked() {
+                let _ = app.run(command, json!({}));
+            }
+        }
+        row(ui, |ui| {
+            if ui.button(tl!("Bring in Front of Text")).clicked() {
+                let _ = app.run("arrange.bringInFrontOfText", json!({}));
+            }
+            if ui.button(tl!("Send Behind Text")).clicked() {
+                let _ = app.run("arrange.sendBehindText", json!({}));
+            }
+        });
+    });
 }
 
 fn section(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui)) {

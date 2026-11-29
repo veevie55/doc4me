@@ -1064,6 +1064,42 @@ impl Default for Document {
 }
 
 impl Document {
+    /// Use the user's font and body size for a new blank document. Explicit fonts chosen by a
+    /// style, such as a code face, are left alone.
+    pub fn apply_user_default_font(&mut self, font: Option<&str>, size: Option<f32>) {
+        let theme = [self.settings.major_font.clone(), self.settings.minor_font.clone()];
+        let styles = Arc::make_mut(&mut self.styles);
+        if let Some(font) = font {
+            let ours = |name: &str| theme.iter().any(|face| face == name) || [styles::BODY_FONT, styles::HEADING_FONT].contains(&name);
+            let swap = |c: &mut CharProps| {
+                if c.font.as_deref().is_some_and(ours) {
+                    c.font = Some(font.into());
+                }
+                if c.font_cs.as_deref().is_some_and(ours) {
+                    c.font_cs = Some(font.into());
+                }
+            };
+            swap(&mut styles.default_chr);
+            for style in &mut styles.styles {
+                swap(&mut style.chr);
+            }
+            styles.default_chr.font = Some(font.into());
+            styles.default_chr.font_cs = Some(font.into());
+            self.settings.major_font = font.into();
+            self.settings.minor_font = font.into();
+        }
+        if let Some(size) = size {
+            styles.default_chr.size = Some(size);
+            styles.default_chr.size_cs = Some(size);
+            if let Some(normal) = styles.get_mut("Normal")
+                && normal.chr.size.is_some()
+            {
+                normal.chr.size = Some(size);
+                normal.chr.size_cs = Some(size);
+            }
+        }
+    }
+
     /// A blank document: one empty Normal paragraph, Letter, built-in styles.
     pub fn new() -> Self {
         Document {

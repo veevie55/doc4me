@@ -1498,6 +1498,15 @@ fn layout(app: &mut WordApp, ui: &mut Ui) {
             small(ui, app, "sendBackward", Some("Send Backward"), "Send Backward", "arrange.sendBackward", json!({}), false);
             small(ui, app, "selectionPane", Some("Selection Pane"), "Selection Pane", "arrange.selectionPane", json!({}), false);
         });
+        menu_button(ui, app, "arrangeAll", Some("Order"), "Object order", false, "", |ui, app| {
+            mi(ui, app, "Bring to Front", "arrange.bringToFront", json!({}));
+            mi(ui, app, "Bring Forward", "arrange.bringForward", json!({}));
+            mi(ui, app, "Send Backward", "arrange.sendBackward", json!({}));
+            mi(ui, app, "Send to Back", "arrange.sendToBack", json!({}));
+            ui.separator();
+            mi(ui, app, "Bring in Front of Text", "arrange.bringInFrontOfText", json!({}));
+            mi(ui, app, "Send Behind Text", "arrange.sendBehindText", json!({}));
+        });
         stack(ui, |ui| {
             small(ui, app, "align", None, "Align", "arrange.align", json!({}), false);
             group_menu(ui, app, None);

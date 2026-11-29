@@ -13,6 +13,18 @@
 use egui::{Color32, Context, CursorIcon, Id, LayerId, Order, Pos2, Rect, TextureHandle, TextureOptions, Vec2, pos2, vec2};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Enough room for every image, translated label and the menu's scroll bar.
+pub fn picker_width(ui: &egui::Ui, side: f32, names: impl IntoIterator<Item = impl Into<egui::WidgetText>>) -> f32 {
+    let spacing = ui.spacing();
+    let widest = names
+        .into_iter()
+        .map(|name| name.into().into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button).size().x)
+        .fold(0.0, f32::max);
+    let row = side + spacing.item_spacing.x + 2.0 * spacing.button_padding.x + widest;
+    let bar = spacing.scroll.bar_inner_margin + spacing.scroll.bar_width + spacing.scroll.bar_outer_margin;
+    (row + bar + spacing.menu_margin.sum().x).ceil()
+}
+
 /// The pointer the person chose. `System` (the default) leaves the system's arrow alone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Pointer {

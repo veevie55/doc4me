@@ -17,13 +17,33 @@ pub(super) fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let private = permissions.is_some();
     replace_with(path, private, |file| {
         file.write_all(bytes)?;
-        if let Some(permissions) = permissions {
-            file.set_permissions(permissions)?;
-        }
-        // Synchronize the prepared file before replacing the destination. Directory durability
-        // and network-filesystem/power-loss guarantees are outside this operation's contract.
-        file.sync_all()
+        finish(file, permissions, |f, p| f.set_permissions(p), File::sync_all)
     })
+}
+
+/// Some network shares reject chmod or fsync although writing and renaming work. Other errors
+/// still prevent replacement of the destination.
+fn finish(
+    file: &File,
+    permissions: Option<fs::Permissions>,
+    chmod: impl FnOnce(&File, fs::Permissions) -> io::Result<()>,
+    sync: impl FnOnce(&File) -> io::Result<()>,
+) -> io::Result<()> {
+    if let Some(permissions) = permissions {
+        chmod(file, permissions).or_else(skip_unsupported)?;
+    }
+    sync(file).or_else(skip_unsupported)
+}
+
+fn skip_unsupported(e: io::Error) -> io::Result<()> {
+    if e.kind() == io::ErrorKind::Unsupported
+        || (cfg!(unix) && e.raw_os_error() == Some(25))
+        || (cfg!(target_vendor = "apple") && e.raw_os_error() == Some(45))
+    {
+        Ok(())
+    } else {
+        Err(e)
+    }
 }
 
 fn replace_with(path: &Path, private: bool, prepare: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
@@ -164,6 +184,26 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"Exported bytes.");
         assert_eq!(fs::read(&alias).unwrap(), b"Original bytes.");
         assert_eq!(fs::read_dir(&d.0).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn unsupported_share_operations_do_not_discard_the_save() {
+        let folder = Scratch::new();
+        let path = folder.target();
+        fs::write(&path, b"Original").unwrap();
+        let permissions = fs::metadata(&path).unwrap().permissions();
+        replace_with(&path, true, |file| {
+            file.write_all(b"Saved on share")?;
+            finish(file, Some(permissions.clone()), |_, _| Err(io::ErrorKind::Unsupported.into()), |_| Err(io::ErrorKind::Unsupported.into()))
+        })
+        .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"Saved on share");
+        let failure = replace_with(&path, true, |file| {
+            file.write_all(b"Not saved")?;
+            finish(file, Some(permissions), |_, _| Err(io::ErrorKind::PermissionDenied.into()), |_| Ok(()))
+        });
+        assert_eq!(failure.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(fs::read(&path).unwrap(), b"Saved on share");
     }
 
     #[cfg(unix)]

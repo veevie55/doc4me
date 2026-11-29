@@ -21,7 +21,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("file.options", "Options", "File", options)
             .params(
-                r#"{"pane"?: "general|display|proofing|save|typography|language|accessibility|advanced|trustCenter|agents", "author"?: string, "initials"?: string, "units"?: "inches|centimeters|millimeters|points|picas|auto" (auto: follows the region), "region"?: string (locale tag such as pl-PL; auto follows the system), "dictionariesFolder"?: string (folder of Hunspell .aff/.dic files searched first; auto searches the system locations), "typingReplacesSelection"?: bool, "insertKeyOvertype"?: bool, "overtype"?: bool, "marks"?: {"tabs"?: bool, "spaces"?: bool, "paragraphs"?: bool, "hidden"?: bool}, "checkSpelling"?: bool, "markGrammar"?: bool, "ignoreUppercase"?: bool, "ignoreNumbers"?: bool, "ignoreInternet"?: bool, "addWords"?: [string], "removeWords"?: [string], "pasteSame"|"pasteBetween"|"pasteOther"?: "keep|merge|text" (Paste within this document, between documents, from other programs), "logicalCursor"?: bool, "rtlDefault"?: bool (Bidirectional text), "grammarRules"?: {"capitalization"|"repeated"|"wordForms"|"punctuation"|"spacing"?: bool} (Writing Style › Settings)} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings."#,
+                r#"{"pane"?: "general|display|proofing|save|typography|language|accessibility|advanced|trustCenter|agents", "author"?: string, "initials"?: string, "units"?: "inches|centimeters|millimeters|points|picas|auto" (auto: follows the region), "region"?: string (locale tag such as pl-PL; auto follows the system), "dictionariesFolder"?: string (folder of Hunspell .aff/.dic files searched first; auto searches the system locations), "defaultFont"?: font name | "auto", "defaultFontSize"?: points 1–1638 | "auto" (new blank documents), "typingReplacesSelection"?: bool, "insertKeyOvertype"?: bool, "overtype"?: bool, "marks"?: {"tabs"?: bool, "spaces"?: bool, "paragraphs"?: bool, "hidden"?: bool}, "checkSpelling"?: bool, "markGrammar"?: bool, "ignoreUppercase"?: bool, "ignoreNumbers"?: bool, "ignoreInternet"?: bool, "addWords"?: [string], "removeWords"?: [string], "pasteSame"|"pasteBetween"|"pasteOther"?: "keep|merge|text" (Paste within this document, between documents, from other programs), "logicalCursor"?: bool, "rtlDefault"?: bool (Bidirectional text), "grammarRules"?: {"capitalization"|"repeated"|"wordForms"|"punctuation"|"spacing"?: bool} (Writing Style › Settings)} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings."#,
             )
             .pure(),
         CommandSpec::new("text.overtype", "Overtype", "File › Options › Advanced", |s, v| {
@@ -221,6 +221,23 @@ fn options(s: &mut Session, v: &Value) -> CmdResult {
         Some(_) => return Err(CmdError::Params("`region` must be a locale tag or `auto`".into())),
     };
     let dictionaries_folder = dictionaries_folder(v)?;
+    let default_font = match v.get("defaultFont") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(f)) if f.trim().eq_ignore_ascii_case("auto") => Some(None),
+        Some(Value::String(f)) => Some(Some(
+            crate::session::default_font_name(f).ok_or_else(|| CmdError::Params("`defaultFont` must be a font name or auto".into()))?.to_string(),
+        )),
+        Some(_) => return Err(CmdError::Params("`defaultFont` must be a font name or auto".into())),
+    };
+    let default_font_size = match v.get("defaultFontSize") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(f)) if f.trim().eq_ignore_ascii_case("auto") => Some(None),
+        Some(n) => Some(Some(
+            n.as_f64()
+                .and_then(crate::session::default_font_size)
+                .ok_or_else(|| CmdError::Params("`defaultFontSize` must be 1 to 1638 points or auto".into()))?,
+        )),
+    };
     let mut flag_values = Vec::new();
     for (k, f) in flags() {
         if let Some(b) = bool_param(v, k)? {
@@ -281,7 +298,9 @@ fn options(s: &mut Session, v: &Value) -> CmdResult {
         || !paste_values.is_empty()
         || !grammar.is_empty()
         || !add.is_empty()
-        || !remove.is_empty();
+        || !remove.is_empty()
+        || default_font.is_some()
+        || default_font_size.is_some();
     if let Some(name) = author {
         super::file::set_author(s, &json!({"name": name}))?;
     }
@@ -303,6 +322,12 @@ fn options(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(folder) = dictionaries_folder {
         s.prefs.dictionaries_folder = folder;
         doc4me_proof::set_dictionaries_folder(s.prefs.dictionaries_folder.as_deref().map(std::path::PathBuf::from));
+    }
+    if let Some(font) = default_font {
+        s.prefs.default_font = font;
+    }
+    if let Some(size) = default_font_size {
+        s.prefs.default_font_size = size;
     }
     for (f, b) in flag_values {
         *f(&mut s.prefs) = b;
@@ -353,6 +378,9 @@ pub fn current(s: &Session) -> Value {
         "region": pr.region,
         "effectiveRegion": effective_region,
         "dictionariesFolder": pr.dictionaries_folder,
+        "defaultFont": new_document_font(s).0,
+        "defaultFontSize": new_document_font(s).1,
+        "defaultFontChosen": pr.user_default_font().0.is_some(),
         "typingReplacesSelection": pr.typing_replaces_selection,
         "insertKeyOvertype": pr.insert_key_overtype,
         "overtype": pr.overtype,
@@ -373,6 +401,12 @@ pub fn current(s: &Session) -> Value {
             json!({"language": lang.code(), "file": file.map(|p| p.to_string_lossy().into_owned())})
         }).collect::<Vec<_>>(),
     })
+}
+
+/// Effective font and body size of new blank documents.
+pub fn new_document_font(s: &Session) -> (String, f32) {
+    let (font, size) = s.prefs.user_default_font();
+    (font.unwrap_or(doc4me_doc::styles::BODY_FONT).to_string(), size.unwrap_or(12.0))
 }
 
 /// Grammar Settings: the rules Doc4Me's grammar check has, by their `grammarRules` name.

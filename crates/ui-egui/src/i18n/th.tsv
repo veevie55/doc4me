@@ -3206,3 +3206,19 @@ spacing	Normal	ปกติ
 	Changes only the arrow. The pointers for typing text, links and resizing stay the system's.	เปลี่ยนเฉพาะลูกศร ตัวชี้สำหรับพิมพ์ข้อความ ลิงก์ และปรับขนาดยังคงใช้ของระบบ
 	Report a problem	แจ้งปัญหา
 	Open the problem-report form with app and browser details.	เปิดแบบฟอร์มแจ้งปัญหาพร้อมข้อมูลรุ่นแอปและเบราว์เซอร์
+	When creating new documents	เมื่อสร้างเอกสารใหม่
+	Default font:	ฟอนต์เริ่มต้น:
+	Font size:	ขนาดฟอนต์:
+	Use Doc4Me's default font	กลับไปใช้ฟอนต์เริ่มต้นของ Doc4Me
+	Applies to new blank documents. Open documents and templates keep their own fonts.	ใช้กับเอกสารเปล่าที่สร้างใหม่ เอกสารที่เปิดอยู่และแม่แบบยังคงใช้ฟอนต์เดิม
+	Official memo	บันทึกข้อความ
+	Temple cash account	บัญชีเงินสดวัด
+	Temple bank account	บัญชีธนาคารวัด
+	Temple balance report	รายงานยอดคงเหลือวัด
+	Bring to Front	นำไปไว้หน้าสุด
+	Send to Back	ส่งไปไว้หลังสุด
+	Bring in Front of Text	นำไว้หน้าข้อความ
+	Send Behind Text	ส่งไว้หลังข้อความ
+	Order	ลำดับชั้น
+	Object order	ลำดับชั้นของวัตถุ
+	Save a copy as	บันทึกสำเนาเป็น

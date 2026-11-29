@@ -244,6 +244,45 @@ fn general(app: &mut WordApp, ui: &mut Ui) {
         ui.end_row();
     });
     note(ui, "New comments and tracked changes are recorded under this name and these initials.");
+    ui.add_space(8.0);
+    section(ui, "When creating new documents");
+    new_document_font(app, ui);
+}
+
+const DEFAULT_FONT_SIZES: [f32; 17] = [8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 15.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 36.0, 48.0, 72.0];
+
+fn new_document_font(app: &mut WordApp, ui: &mut Ui) {
+    let (font, size) = doc4me_engine::cmd::options::new_document_font(&app.session);
+    let chosen = {
+        let (font, size) = app.session.prefs.user_default_font();
+        font.is_some() || size.is_some()
+    };
+    let families = app.previews.families();
+    let shown = |value: f32| if value.fract() == 0.0 { format!("{}", value as i32) } else { format!("{value}") };
+    egui::Grid::new("options_new_document_font").num_columns(2).spacing(vec2(8.0, 6.0)).show(ui, |ui| {
+        ui.label(tl!("Default font:"));
+        egui::ComboBox::from_id_salt("options_default_font").selected_text(&font).width(220.0).height(320.0).show_ui(ui, |ui| {
+            for family in &families {
+                if ui.selectable_label(family.eq_ignore_ascii_case(&font), family).clicked() {
+                    set(app, json!({"defaultFont": family}));
+                }
+            }
+        });
+        ui.end_row();
+        ui.label(tl!("Font size:"));
+        egui::ComboBox::from_id_salt("options_default_font_size").selected_text(shown(size)).width(80.0).show_ui(ui, |ui| {
+            for value in DEFAULT_FONT_SIZES {
+                if ui.selectable_label(value == size, shown(value)).clicked() {
+                    set(app, json!({"defaultFontSize": value}));
+                }
+            }
+        });
+        ui.end_row();
+    });
+    if chosen && ui.button(tl!("Use Doc4Me's default font")).clicked() {
+        set(app, json!({"defaultFont": "auto", "defaultFontSize": "auto"}));
+    }
+    note(ui, "Applies to new blank documents. Open documents and templates keep their own fonts.");
 }
 
 /// Change the document's typography through `file.typography` (an undoable document setting).
@@ -784,7 +823,9 @@ fn pointer_picker(app: &mut WordApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.label(tl!("Mouse pointer:"));
         current.preview(ui, 20.0);
-        egui::ComboBox::from_id_salt("mouse_pointer").selected_text(tl!(current.label())).width(220.0).show_ui(ui, |ui| {
+        let width = crate::pointer::picker_width(ui, 20.0, Pointer::ALL.map(|pointer| tl!(pointer.label())));
+        egui::ComboBox::from_id_salt("mouse_pointer").selected_text(tl!(current.label())).width(width).show_ui(ui, |ui| {
+            ui.set_min_width(ui.available_width());
             for pointer in Pointer::ALL {
                 let row = ui.horizontal(|ui| {
                     pointer.preview(ui, 20.0);

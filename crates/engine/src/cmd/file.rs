@@ -31,7 +31,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("file.rename", "Rename Document", "File › Info", rename)
             .params(r#"{"name": string (document name without its extension)}"#)
             .pure(),
-        CommandSpec::new("file.new", "New", "File", new).key("Mod+N").params(r#"{"template"?: "blank|sample|letter|resume|report"}"#).pure(),
+        CommandSpec::new("file.new", "New", "File", new).key("Mod+N")
+            .params(r#"{"template"?: "blank|sample|letter|resume|report|memo|temple-cash|temple-bank|temple-balance"}"#)
+            .pure(),
         CommandSpec::new("file.open", "Open", "File", open)
             .key("Mod+O / Mod+F12 / Mod+Alt+F2")
             .params(r#"{"path": string, "data"?: base64 (the file's bytes; `path` then only names it), "password"?: string (for a password-protected Word document)}"#)
@@ -246,11 +248,15 @@ fn rename(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn new(s: &mut Session, v: &Value) -> CmdResult {
-    let doc = match p::str(v, "template").unwrap_or("blank") {
+    let template = p::str(v, "template").unwrap_or("blank");
+    let doc = match template {
         "sample" => crate::sample::sample_document(),
         "letter" => crate::sample::letter(),
         "resume" => crate::sample::resume(),
         "report" => crate::sample::report(),
+        "memo" | "temple-cash" | "temple-bank" | "temple-balance" => {
+            crate::sample::docx_template(template).ok_or_else(|| CmdError::Failed("bundled template could not be opened".into()))?
+        }
         _ => {
             // A blank document is written in the editing language (the templates' text is English).
             let mut d = s.blank_document();
@@ -288,6 +294,10 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
         && matches!(ext.as_str(), "txt" | "text" | "md" | "markdown")
     {
         std::sync::Arc::make_mut(&mut doc.styles).default_chr.lang = Some(lang.clone());
+    }
+    if matches!(ext.as_str(), "txt" | "text" | "md" | "markdown") {
+        let (font, size) = s.prefs.user_default_font();
+        doc.apply_user_default_font(font, size);
     }
     s.set_document(doc);
     s.path = Some(path.into());

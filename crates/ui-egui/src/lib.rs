@@ -773,6 +773,7 @@ impl WordApp {
             }
         }
         self.session.prefs = std::mem::take(&mut self.ui.editing);
+        self.session.apply_default_font_to_blank();
         doc4me_engine::proof::set_dictionaries_folder(self.session.prefs.dictionaries_folder.as_deref().map(std::path::PathBuf::from));
         self.session.read_aloud.set_rate(self.ui.read_aloud_rate);
         self.session.read_aloud.skip_citations = self.ui.read_aloud_skip_citations;
@@ -3606,7 +3607,6 @@ mod tests {
     #[test]
     fn the_print_button_shows_only_with_a_print_hook() {
         use egui_kittest::kittest::Queryable;
-        const BLURB: &str = "Send the document straight to the system print dialog, or save a copy in another format below.";
         for hook in [false, true] {
             let printed = std::rc::Rc::new(std::cell::Cell::new(0));
             let mut a = app();
@@ -3630,8 +3630,16 @@ mod tests {
                 h.step();
             }
             assert!(h.state().ui.backstage && h.state().ui.backstage_page == "print", "the Print page is open");
-            assert_eq!(h.query_by_label(BLURB).is_some(), hook, "hook {hook}: the Print button's blurb");
-            assert!(h.query_by_label("PDF document (*.pdf)").is_some(), "hook {hook}: the page rendered its export choices");
+            let explanation = if hook {
+                "The printer, two-sided printing and pages per sheet are chosen in that dialog."
+            } else {
+                "Printing goes through a PDF you can print from any viewer."
+            };
+            assert!(h.query_by_label(explanation).is_some(), "hook {hook}: the Print page explains the available print flow");
+            assert!(
+                h.query_all(egui_kittest::kittest::By::new().role(egui::accesskit::Role::ComboBox).value("Word document (*.docx)")).next().is_some(),
+                "hook {hook}: the page rendered its Save a copy as picker",
+            );
             if hook {
                 // The page's own Print button (the backstage list has a Print entry too): the last.
                 let buttons: Vec<_> = h.query_all(egui_kittest::kittest::By::new().role(egui::accesskit::Role::Button).label("Print")).collect();
@@ -3961,8 +3969,8 @@ mod tests {
 
         a.run("file.new", json!({})).unwrap();
         a.status_msg = None;
-        let r = a.run("ui.saveChanges", json!({"answer": "save"})).unwrap();
-        assert_eq!(r["done"], false, "the New was cancelled");
+        let r = a.run("ui.saveChanges", json!({"answer": "save"}));
+        assert!(r.is_err(), "the failed Save must cancel New");
         assert!(body_text(&a).contains(UNSAVED));
         assert!(a.session.dirty);
         let msg = a.status_msg.as_ref().map(|(m, _)| m.clone()).unwrap_or_default();

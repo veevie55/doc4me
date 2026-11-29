@@ -580,6 +580,20 @@ pub struct Prefs {
     /// AutoFormat (the title bar's switch beside AutoSave, `file.autoFormat`): typed Arabic
     /// digits become Thai digits, and turning it on converts the document's digits once.
     pub auto_thai_digits: bool,
+    /// Font and body size used for new blank documents; None keeps Doc4Me's defaults.
+    pub default_font: Option<String>,
+    pub default_font_size: Option<f32>,
+}
+
+pub const MAX_DEFAULT_FONT_CHARS: usize = 255;
+
+pub fn default_font_name(name: &str) -> Option<&str> {
+    let name = name.trim();
+    (!name.is_empty() && name.chars().count() <= MAX_DEFAULT_FONT_CHARS && !name.chars().any(char::is_control)).then_some(name)
+}
+
+pub fn default_font_size(size: f64) -> Option<f32> {
+    (1.0..=1638.0).contains(&size).then(|| ((size * 2.0).round() / 2.0) as f32)
 }
 
 /// What Paste keeps of the copied content's formatting (Word's Paste Options).
@@ -629,11 +643,17 @@ impl Default for Prefs {
             xml_show_namespaces: false,
             xml_confirm_schema_removal: true,
             auto_thai_digits: false,
+            default_font: None,
+            default_font_size: None,
         }
     }
 }
 
 impl Prefs {
+    pub fn user_default_font(&self) -> (Option<&str>, Option<f32>) {
+        (self.default_font.as_deref().and_then(default_font_name), self.default_font_size.and_then(|v| default_font_size(f64::from(v))))
+    }
+
     /// What the spelling check skips.
     pub fn spelling(&self) -> doc4me_proof::Options {
         let off = |r: &str| self.grammar_off.iter().any(|x| x == r);
@@ -777,7 +797,27 @@ impl Session {
 
     /// A blank document on the current region's paper.
     pub fn blank_document(&self) -> Document {
-        blank_document(&self.region())
+        let mut doc = blank_document(&self.region());
+        let (font, size) = self.prefs.user_default_font();
+        doc.apply_user_default_font(font, size);
+        doc
+    }
+
+    /// Apply preferences restored after the initial empty session was created.
+    pub fn apply_default_font_to_blank(&mut self) {
+        let (font, size) = self.prefs.user_default_font();
+        if (font.is_some() || size.is_some())
+            && self.path.is_none()
+            && !self.dirty
+            && self.history.is_empty()
+            && self.redo.is_empty()
+            && self.doc.plain_text(StoryRef::Body).trim().is_empty()
+            && self.doc.paragraph_count() <= 1
+        {
+            self.doc.apply_user_default_font(font, size);
+            self.rev = self.rev.wrapping_add(1);
+            self.relayout();
+        }
     }
 
     /// Remember the caret as the place of an edit, for Go Back. Edits in the same paragraph as

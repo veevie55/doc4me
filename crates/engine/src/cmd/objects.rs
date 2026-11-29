@@ -386,8 +386,16 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params(r#"{"preset"?: "topLeft|topCenter|topRight|middleLeft|middleCenter|middleRight|bottomLeft|bottomCenter|bottomRight", "x"?: pt, "y"?: pt}"#)
         .when(has_movable),
-        CommandSpec::new("arrange.bringForward", "Bring Forward", "Layout › Arrange", |s, _| reorder(s, true)).when(has_floating),
-        CommandSpec::new("arrange.sendBackward", "Send Backward", "Layout › Arrange", |s, _| reorder(s, false)).when(has_floating),
+        CommandSpec::new("arrange.bringToFront", "Bring to Front", "Layout › Arrange", |s, _| reorder(s, true, true)).when(has_floating),
+        CommandSpec::new("arrange.bringForward", "Bring Forward", "Layout › Arrange", |s, _| reorder(s, true, false)).when(has_floating),
+        CommandSpec::new("arrange.sendBackward", "Send Backward", "Layout › Arrange", |s, _| reorder(s, false, false)).when(has_floating),
+        CommandSpec::new("arrange.sendToBack", "Send to Back", "Layout › Arrange", |s, _| reorder(s, false, true)).when(has_floating),
+        CommandSpec::new("arrange.bringInFrontOfText", "Bring in Front of Text", "Layout › Arrange", |s, _| {
+            with_float(s, |f| f.wrap = Wrap::InFrontOfText)
+        })
+        .when(has_movable),
+        CommandSpec::new("arrange.sendBehindText", "Send Behind Text", "Layout › Arrange", |s, _| with_float(s, |f| f.wrap = Wrap::BehindText))
+            .when(has_movable),
         CommandSpec::new("arrange.align", "Align", "Layout › Arrange", |s, v| {
             let h = p::str(v, "value").unwrap_or("center").to_string();
             let tw = super::page::sect(s).text_width();
@@ -1426,7 +1434,7 @@ fn keep_rotated_room(o: &mut InlineObject, before: Option<doc4me_geom::Spin>) {
 
 /// Move one position in the selected drawing's page/story/box layer. Renumber that layer so even
 /// duplicate values and u32::MAX have room to move, without changing text wrapping or anchors.
-fn reorder(s: &mut Session, forward: bool) -> CmdResult {
+fn reorder(s: &mut Session, forward: bool, extreme: bool) -> CmdResult {
     let (pos, object) = selected(s).ok_or_else(|| CmdError::Disabled("no object selected".into()))?;
     let (_, _, float) = object.frame().ok_or_else(|| CmdError::Disabled("no floating object selected".into()))?;
     let behind = float.wrap == Wrap::BehindText;
@@ -1449,11 +1457,18 @@ fn reorder(s: &mut Session, forward: bool) -> CmdResult {
     }
     peers.sort_by_key(|(_, z)| *z);
     let Some(index) = peers.iter().position(|(at, _)| *at == pos) else { return Err(CmdError::Failed("object is not laid out".into())) };
-    let target = if forward { index.saturating_add(1).min(peers.len().saturating_sub(1)) } else { index.saturating_sub(1) };
+    let target = if extreme {
+        if forward { peers.len().saturating_sub(1) } else { 0 }
+    } else if forward {
+        index.saturating_add(1).min(peers.len().saturating_sub(1))
+    } else {
+        index.saturating_sub(1)
+    };
     if index == target {
         return Ok(json!({"object": object}));
     }
-    peers.swap(index, target);
+    let picked = peers.remove(index);
+    peers.insert(target.min(peers.len()), picked);
     for (rank, (at, _)) in peers.into_iter().enumerate() {
         let z = u32::try_from(rank).map_err(|_| CmdError::Failed("too many floating objects".into()))?;
         edit_float(s, &at, |f| f.z_order = z)?;
@@ -2126,6 +2141,14 @@ mod tests {
             let bytes = doc4me_docx::write(&s.doc).unwrap();
             let mut reopened = Session::new(doc4me_docx::read(&bytes).unwrap());
             assert_eq!(reopened.layout().object_at(0, 310.0, 410.0, 0.0).unwrap().pos(), Pos::body(1, 0));
+            s.run("arrange.bringToFront", &json!({})).unwrap();
+            assert_eq!(s.layout().object_at(0, 310.0, 410.0, 0.0).unwrap().pos(), pos);
+            s.run("arrange.sendToBack", &json!({})).unwrap();
+            assert_eq!(s.layout().object_at(0, 310.0, 410.0, 0.0).unwrap().pos(), Pos::body(1, 0));
+            s.run("arrange.bringInFrontOfText", &json!({})).unwrap();
+            assert_eq!(selected(&s).unwrap().1.frame().unwrap().2.wrap, Wrap::InFrontOfText);
+            s.run("arrange.sendBehindText", &json!({})).unwrap();
+            assert_eq!(selected(&s).unwrap().1.frame().unwrap().2.wrap, Wrap::BehindText);
         }
     }
 
