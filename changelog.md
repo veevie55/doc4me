@@ -1,6 +1,6 @@
 # Changelog และรายการความสามารถของ Doc4Me
 
-อัปเดตเมื่อ **29 November 2026 11:32 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `2a9b7be7284924cd0af84db66679660f09b656bb` (main `a3bc93132f63f7bfa7d88f4603e8422f72a8181d`)
+อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `3c9c407051af2f3093e565143a20be5bc9a5aab9`
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
@@ -33,7 +33,7 @@ flowchart LR
 
 - **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑ และแบบฟอร์มบัญชีวัดสามชนิดใน File › New. ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
 - **จัดวางวัตถุ:** รูปภาพ รูปร่าง และกล่องข้อความนำไปไว้หน้าสุด/หลังสุด หรือขยับทีละชั้นได้. คำสั่ง `arrange.bringToFront`, `arrange.bringInFrontOfText`, `arrange.sendBehindText` และ `arrange.sendToBack` อยู่ใน Layout › Arrange และ Object Pane; บันทึกลำดับใน `.docx`.
-- **พิมพ์และส่งออก:** File › Print มีภาพย่อของทุกหน้าด้านซ้าย ตัวอย่างหน้าขนาดใหญ่กลาง และการตั้งค่าด้านขวา. เลือกช่วงหน้า odd/even จำนวนสำเนา Print Markup, Page Setup และ Save a copy as ที่แสดงชนิดไฟล์. การเลือกเครื่องพิมพ์/แนวกระดาษสำหรับงานพิมพ์อยู่ใน dialog ของระบบ.
+- **พิมพ์และส่งออก:** File › Print มีภาพย่อของทุกหน้าด้านซ้าย ตัวอย่างหน้าขนาดใหญ่กลาง และการตั้งค่าด้านขวา. เลือกช่วงหน้า odd/even จำนวนสำเนา Print Markup เพียงจุดเดียวในแผงการตั้งค่า, Page Setup และ Save a copy as ที่แสดงชนิดไฟล์. การเลือกเครื่องพิมพ์/แนวกระดาษสำหรับงานพิมพ์อยู่ใน dialog ของระบบ.
 - **แก้ไขได้สะดวกขึ้น:** แผงรูปร่างปรากฏขณะแก้กล่องข้อความโดยคง caret ไว้; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup; รายการตัวชี้เมาส์กว้างและเลื่อนได้.
 - **ความถูกต้องของไฟล์:** แทรกเลขหน้าแล้วรักษาเนื้อหา header/footer; บันทึกบน SMB share ที่ไม่รองรับ chmod/fsync ได้. แก้ recovery ที่เดิมยกเลิกการกู้คืนระหว่างโหลด และแก้การชนของ shortcut `F11` โดยใช้ `Alt+F1` สำหรับ Next Field.
 
@@ -82,6 +82,7 @@ flowchart LR
 | `97f3a94` | 2026-11-28 22:49:14 ICT | เพิ่มลายไทยบนแถบ, custom pointer, ภาพตัวอย่าง line style และปุ่มรายงานปัญหา | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
 | `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงานฟีเจอร์, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
+| `3c9c407` | 2026-11-29 15:41:25 ICT | รวม Print Markup ไว้ในแผงตั้งค่าพิมพ์จุดเดียว พร้อม test กันการแสดงซ้ำ | push 2026-11-29 15:41:42 ICT; `origin/main` ยืนยัน SHA `3c9c407051af2f3093e565143a20be5bc9a5aab9` |
 
 เวลาที่แสดงเป็นเขตเวลาไทย (Asia/Bangkok); ทุก SHA ในรายการข้างต้นตรวจยืนยันกับ `origin/main` แล้วด้วย `git ls-remote origin refs/heads/main`.
 

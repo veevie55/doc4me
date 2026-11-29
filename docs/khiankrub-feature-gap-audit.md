@@ -1,6 +1,6 @@
 # รายงานตรวจสอบช่องว่างฟีเจอร์ Khiankrub → Doc4Me
 
-อัปเดตเมื่อ **29 November 2026 11:32 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · code commit `2a9b7be7284924cd0af84db66679660f09b656bb` (2026-11-29 11:27:47 ICT; push ยืนยัน 2026-11-29 11:32:04 ICT บน `main` `a3bc93132f63f7bfa7d88f4603e8422f72a8181d`)
+อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · feature code `2a9b7be7284924cd0af84db66679660f09b656bb` (push 2026-11-29 11:32:04 ICT); Print UI polish `3c9c407051af2f3093e565143a20be5bc9a5aab9` (push 2026-11-29 15:41:42 ICT)
 
 ## วิธีเปรียบเทียบ
 
@@ -18,7 +18,7 @@
 | เอกสาร › แบบอักษร | เลือกฟอนต์/ขนาดเริ่มต้นของเอกสารใหม่; Design › Set as Default จดจำค่าจากเอกสาร | prefs `defaultFont` / `defaultFontSize`, UI Options › General และการสร้าง blank document; เอกสารเปิดอยู่และแม่แบบรักษาฟอนต์เดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | วัตถุ › ลำดับชั้น | `arrange.bringToFront`, `arrange.sendToBack` | command handlers, layout z-order ที่ Doc4Me มีอยู่, ribbon และ Object Pane; ค่า z-order บันทึกใน DOCX | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | วัตถุ › หน้า/หลังข้อความ | `arrange.bringInFrontOfText`, `arrange.sendBehindText` | command handlers, Layout › Arrange และ Object Pane ใช้ `Wrap` ของ Doc4Me | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
-| พิมพ์และส่งออก › หน้าพิมพ์ | ภาพย่อซ้าย, preview ขนาดใหญ่กลาง, การตั้งค่าขวา, Save a copy as พร้อมสัญลักษณ์ไฟล์ | `print_page.rs` เพิ่มสามส่วน, ตัวเลือกไฟล์มีป้ายสี/นามสกุล, Print Markup และ Page Setup; พิมพ์ผ่าน PDF/print dialog ของ host เช่นเดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
+| พิมพ์และส่งออก › หน้าพิมพ์ | ภาพย่อซ้าย, preview ขนาดใหญ่กลาง, การตั้งค่าขวา, Save a copy as พร้อมสัญลักษณ์ไฟล์ | `print_page.rs` เพิ่มสามส่วน, ตัวเลือกไฟล์มีป้ายสี/นามสกุล, Print Markup และ Page Setup; พิมพ์ผ่าน PDF/print dialog ของ host เช่นเดิม; `3c9c407` รวม Print Markup ให้เหลือจุดเดียว | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT; UI polish `3c9c407` · push 2026-11-29 15:41:42 ICT |
 | UI › รูปร่างและไม้บรรทัด | เลือก/แก้กล่องข้อความแล้วเปิด Shape pane; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup | `object_pane.rs` เปิดตาม context โดยรักษาตำแหน่ง caret; `canvas.rs` จัดการ double click | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | ไฟล์ › บันทึกบนเครือข่าย | SMB แชร์ที่ไม่รองรับ chmod/fsync ต้องบันทึก `.docx` ได้ | `safe_save.rs` ยอมรับเฉพาะข้อผิดพลาด Unsupported ของ chmod/fsync; ข้อผิดพลาดจริงยังไม่แทนที่ไฟล์เดิม | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | หัวท้ายกระดาษ › เลขหน้า | เพิ่มเลขหน้าโดยไม่ลบข้อความเดิมใน header/footer | `insert.pageNumber` เพิ่มย่อหน้า/field และแทนที่เฉพาะย่อหน้าที่คำสั่งสร้างเอง; ตรวจ field ในตารางและกล่องข้อความ; ทดสอบ DOCX roundtrip | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
@@ -118,6 +118,7 @@
 | `97f3a94` | 2026-11-28 22:49:14 ICT | พอร์ตลายไทยบนแถบ, custom pointer, line-style previews และ Report a problem | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
 | `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยันที่ `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงาน, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
+| `3c9c407` | 2026-11-29 15:41:25 ICT | แก้ Print Markup ซ้ำในหน้าพิมพ์และเพิ่ม UI regression check | push 2026-11-29 15:41:42 ICT; `origin/main` ยืนยัน SHA `3c9c407051af2f3093e565143a20be5bc9a5aab9` |
 
 `fd75ccb` commit เวลา 2026-11-28 16:20:21 ICT, push เวลา 2026-11-28 16:20 ICT; `git ls-remote origin refs/heads/main` คืน `fd75ccb4bee4622a59df53d736350d4fee9dc429`. เวลาทั้งหมดในรายงานใช้เขตเวลา Asia/Bangkok.
 
@@ -131,5 +132,5 @@
 
 - Catalog source/target รอบก่อนเปรียบเทียบแล้ว: ไม่มี source-only command ID; behavioral gaps เพิ่มเติมอยู่ในตารางข้างต้น.
 - `cargo check --locked --offline` ผ่านสำหรับ desktop, CLI, web, engine, UI, DOCX, render และ PDF ณ `6215d03`; middle-click `bd5a2c7` ผ่าน UI/desktop/web check; Crop `5eaaeec` ผ่าน engine/UI/desktop/web check; alignment guides `e315da4` ผ่าน UI/desktop/web check; Define New Bullet `5570d26` ผ่าน engine/UI/desktop/CLI/web check; locale sort `1eb5219` และ collation `5983459` ผ่าน doc/engine/UI/desktop/CLI/web check; symbol fonts `2caed36` ผ่าน doc/formats/layout/engine/UI/desktop/CLI/web check; async save `d2943cf` ผ่าน `cargo fmt --all -- --check`, `cargo check --locked --offline -p doc4me-ui-egui` และ `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown`. ไม่ได้รันชุดทดสอบ.
-- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me` และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`; engine 641/641 ผ่าน, targeted UI แม่แบบ/หน้าพิมพ์/preview/การบันทึกผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. ยังมี 8 failure ที่ไม่เกี่ยวกับรอบพอร์ต ได้แก่ i18n 5, keyboard 1, glyph 1, number widget 1; ไม่อ้างว่าชุด UI ทั้งหมดผ่าน.
+- `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me` และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`; engine 641/641 ผ่าน, targeted UI แม่แบบ/หน้าพิมพ์/preview/การบันทึกผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. ยังมี 8 failure ที่ไม่เกี่ยวกับรอบพอร์ต ได้แก่ i18n 5, keyboard 1, glyph 1, number widget 1; ไม่อ้างว่าชุด UI ทั้งหมดผ่าน. หลัง UI polish `3c9c407` targeted print test, native check และ web wasm check ผ่าน.
 - รายละเอียดความสามารถและภาพประกอบอยู่ใน [`changelog.md`](../changelog.md).
