@@ -1,6 +1,6 @@
 # Changelog และรายการความสามารถของ Doc4Me
 
-อัปเดตเมื่อ **29 November 2026 11:29 น. (Asia/Bangkok)** · ปลายทาง `main` (รอ push) · command catalog ของ Doc4Me **783 รายการ** · latest code commit `2a9b7be7284924cd0af84db66679660f09b656bb`
+อัปเดตเมื่อ **29 November 2026 11:32 น. (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `2a9b7be7284924cd0af84db66679660f09b656bb` (main `a3bc93132f63f7bfa7d88f4603e8422f72a8181d`)
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
@@ -84,7 +84,8 @@ flowchart LR
 | `d372c42` | 2026-11-28 22:07:04 ICT | เพิ่มแผง Formatting แบบปรับขนาดได้สำหรับ Text, Paragraph, Page และ Design; เปิด/ปิดจาก View และใช้ command เดิม | push 2026-11-28 22:07:23 ICT; `origin/main` ยืนยัน SHA `d372c4264aadda3126193210edbaabbfd033a553` |
 | `b5818c2` | 2026-11-28 22:25:47 ICT | เพิ่ม Table Pane และ Object Pane; แสดงคำสั่งตาม selection และใช้ command handlers เดิม | push 2026-11-28 22:25:53 ICT; `origin/main` ยืนยัน SHA `b5818c296f4f2bba815dfac5fa277ed76ca5dffb` |
 | `97f3a94` | 2026-11-28 22:49:14 ICT | เพิ่มลายไทยบนแถบ, custom pointer, ภาพตัวอย่าง line style และปุ่มรายงานปัญหา | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
-| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | รอ push ยืนยัน |
+| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
+| `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงานฟีเจอร์, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 
 เวลาที่แสดงเป็นเขตเวลาไทย (Asia/Bangkok); ทุก SHA ในรายการข้างต้นตรวจยืนยันกับ `origin/main` แล้วด้วย `git ls-remote origin refs/heads/main`.
 
@@ -2340,4 +2341,4 @@ flowchart LR
 - เปรียบเทียบ code command IDs: Khiankrub `37b31f6` **659** IDs; Doc4Me `2a9b7be` **783** IDs; missing source IDs **0**.
 - รายการช่องว่างที่เคยระบุ 22 รายการและผลตรวจ UI เพิ่มเติมแสดงในรายงานช่องว่างแยกต่างหาก.
 - `cargo fmt --all -- --check`, `git diff --check`, native `cargo check --locked --offline -p doc4me-ui-egui -p doc4me`, และ web `cargo check --locked --offline -p doc4me-web --target wasm32-unknown-unknown` ผ่านที่ `2a9b7be`. Engine 641/641 ผ่าน; targeted UI สำหรับแม่แบบ/หน้าพิมพ์/preview/การดาวน์โหลดผ่าน. Full UI suite รอบสุดท้าย 477/485 ผ่าน; test แม่แบบ/หน้าพิมพ์/การดาวน์โหลดที่เกี่ยวกับรอบนี้ผ่านแล้ว. เหลือ 8 รายการ i18n/keyboard/glyph/widget ที่มีอยู่ก่อนยังไม่ผ่าน.
-- code commit `2a9b7be7284924cd0af84db66679660f09b656bb` เวลา 2026-11-29 11:27:47 ICT; รอ push ยืนยันกับ `origin/main`.
+- code commit `2a9b7be7284924cd0af84db66679660f09b656bb` เวลา 2026-11-29 11:27:47 ICT; push 2026-11-29 11:32:04 ICT ยืนยันบน `origin/main` SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d`.
