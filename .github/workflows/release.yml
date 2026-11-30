@@ -23,10 +23,6 @@ on:
         description: 'Build Linux x86_64 (AppImage, DEB, RPM, tar.gz)'
         type: boolean
         default: true
-      pages:
-        description: 'Build and publish the Web App on GitHub Pages'
-        type: boolean
-        default: true
       file-name:
         description: 'Download file names: doc4me-<version>-..., doc4me-<version>-<commit>-..., doc4me-<commit>-... or doc4me-... (none)'
         type: choice
@@ -95,7 +91,7 @@ jobs:
             'x86' | 'none') ;;
             *) echo '::error::windows must be one of the listed choices'; exit 1 ;;
           esac
-          if [ "$WINDOWS" = none ] && [ "$OTHER_TARGET" != true ] && [ "${{ inputs.pages }}" != true ]; then
+          if [ "$WINDOWS" = none ] && [ "$OTHER_TARGET" != true ]; then
             echo '::error::choose at least one platform to build'
             exit 1
           fi
@@ -231,23 +227,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 14
-  pages:
-    needs: [prepare, sign-windows]
-    if: >-
-      !cancelled() && inputs.pages && needs.prepare.result == 'success' &&
-      (inputs.windows == 'none' || needs.sign-windows.result == 'success')
-    uses: ./.github/workflows/build-web-pages.yml
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    with:
-      ref: ${{ needs.prepare.outputs.sha }}
-      version: ${{ needs.prepare.outputs.version }}
-      about: ${{ inputs.about }}
-      deploy-pages: true
   publish:
-    needs: [prepare, windows-x86, linux, sign-windows, pages]
+    needs: [prepare, windows-x86, linux, sign-windows]
     if: >-
       always() && needs.prepare.result == 'success' &&
       (inputs.windows != 'none' || inputs.linux) &&
