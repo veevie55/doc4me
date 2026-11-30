@@ -396,10 +396,8 @@ pub enum Dialog {
         #[serde(skip)]
         payload: Value,
     },
-    /// Tabs: 0 About, 1 Contributors, 2 Models.
-    About {
-        tab: u8,
-    },
+    /// Help › About: version, developer, and license information.
+    About,
     /// Help › Check for Updates: checking, then the answer or why the request failed.
     UpdateStatus {
         status: crate::updates::Status,
@@ -989,7 +987,7 @@ impl Dialog {
             Dialog::Refs(d) => d.name(),
             Dialog::Icons { .. } => "icons",
             Dialog::PasteSpecial { .. } => "pasteSpecial",
-            Dialog::About { .. } => "about",
+            Dialog::About => "about",
             Dialog::UpdateStatus { .. } => "updateStatus",
             Dialog::UpdatePermission => "updatePermission",
             Dialog::FontDownload { .. } => "fontDownload",
@@ -1347,9 +1345,7 @@ impl Dialog {
                 }
             }
             "pasteSpecial" => Dialog::paste_special(app, &json!({})),
-            "about" => Dialog::About { tab: 0 },
-            "contributors" => Dialog::About { tab: 1 },
-            "models" => Dialog::About { tab: 2 },
+            "about" => Dialog::About,
             // The current list to edit, or a new one to type.
             "recipientList" | "newRecipientList" => {
                 let m = &app.session.merge;
@@ -1576,7 +1572,7 @@ pub fn show(app: &mut WordApp, ctx: &egui::Context) {
         Dialog::Refs(d) => d.title(),
         Dialog::Icons { .. } => "Icons",
         Dialog::PasteSpecial { .. } => "Paste Special",
-        Dialog::About { .. } => "About Doc4Me",
+        Dialog::About => "About Doc4Me",
         Dialog::UpdateStatus { .. } => "Check for Updates",
         Dialog::UpdatePermission => "Updates",
         Dialog::FontDownload { .. } => "Get the Missing Fonts",
@@ -3409,51 +3405,36 @@ fn body(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
             }
             ok || cancel
         }
-        Dialog::About { tab } => {
+        Dialog::About => {
             ui.set_width(660.0);
-            ui.horizontal(|ui| {
-                for (i, l) in ["About", "Contributors", "Models"].into_iter().enumerate() {
-                    let i = i as u8;
-                    if ui.selectable_label(*tab == i, tl!(l)).clicked() {
-                        *tab = i;
-                    }
+            ui.label(egui::RichText::new(tl!("Doc4Me")).font(semibold(22.0)));
+            // The version and/or the commit, or nothing, as the build's `about` field chose (build_info::about_line).
+            match doc4me_engine::build_info::about_line() {
+                doc4me_engine::build_info::AboutLine::VersionCommit { version, build } => {
+                    let build = build.unwrap_or(tl!("development build"));
+                    ui.label(crate::i18n::fmt(tl!("Version {version} ({build})"), &[("version", version), ("build", build)]));
                 }
-            });
-            ui.separator();
-            match *tab {
-                1 => crate::credits::contributors_ui(ui),
-                2 => crate::credits::models_ui(ui),
-                _ => {
-                    ui.label(egui::RichText::new(tl!("Doc4Me")).font(semibold(22.0)));
-                    // The version and/or the commit, or nothing, as the build's `about` field chose (build_info::about_line).
-                    match doc4me_engine::build_info::about_line() {
-                        doc4me_engine::build_info::AboutLine::VersionCommit { version, build } => {
-                            let build = build.unwrap_or(tl!("development build"));
-                            ui.label(crate::i18n::fmt(tl!("Version {version} ({build})"), &[("version", version), ("build", build)]));
-                        }
-                        doc4me_engine::build_info::AboutLine::Version(version) => {
-                            ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", version)]));
-                        }
-                        doc4me_engine::build_info::AboutLine::Commit(Some(commit)) => {
-                            ui.label(crate::i18n::fmt(tl!("Commit {commit}"), &[("commit", commit)]));
-                        }
-                        doc4me_engine::build_info::AboutLine::Commit(None) => {
-                            ui.label(tl!("development build"));
-                        }
-                        doc4me_engine::build_info::AboutLine::Hidden => {}
-                    }
-                    ui.label(tl!("A free, open-source word processor written from scratch in Rust.\nBased on WordCraft by the ArtCraft team."));
-                    ui.add_space(6.0);
-                    // The developer's name, the same in every language (its row in each catalog is the name itself).
-                    ui.label(egui::RichText::new(tl!("Chatrawichai Chanprom (veevie55)")).font(semibold(15.0)));
-                    ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors."))
-                            .small()
-                            .weak(),
-                    );
+                doc4me_engine::build_info::AboutLine::Version(version) => {
+                    ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", version)]));
                 }
+                doc4me_engine::build_info::AboutLine::Commit(Some(commit)) => {
+                    ui.label(crate::i18n::fmt(tl!("Commit {commit}"), &[("commit", commit)]));
+                }
+                doc4me_engine::build_info::AboutLine::Commit(None) => {
+                    ui.label(tl!("development build"));
+                }
+                doc4me_engine::build_info::AboutLine::Hidden => {}
             }
+            ui.label(tl!("A free, open-source word processor written from scratch in Rust.\nBased on WordCraft by the ArtCraft team."));
+            ui.add_space(6.0);
+            // The developer's name, the same in every language (its row in each catalog is the name itself).
+            ui.label(egui::RichText::new(tl!("Chatrawichai Chanprom (veevie55)")).font(semibold(15.0)));
+            ui.add_space(6.0);
+            ui.label(
+                egui::RichText::new(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors."))
+                    .small()
+                    .weak(),
+            );
             let (ok, cancel) = buttons(ui, tl!("Close"));
             ok || cancel
         }

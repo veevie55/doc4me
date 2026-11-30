@@ -5,6 +5,7 @@
 ### Removed
 
 - Removed the three accounting templates from File › New, their bundled documents, and the template gallery. They are permanently excluded from future builds.
+- Removed the Contributors and Models tabs from About, and removed the problem-report button, command, and form route. These UI features are permanently excluded from future builds.
 
 ## [1.2.0] - 2026-11-29
 

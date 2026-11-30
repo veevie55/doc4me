@@ -34,7 +34,6 @@ pub mod citation_options;
 pub mod colors;
 pub mod content_controls;
 pub mod control;
-pub mod credits;
 pub mod crop;
 pub mod desktop_theme;
 pub mod dialogs;
@@ -97,7 +96,6 @@ pub mod pointer;
 pub mod previews;
 pub mod print_page;
 pub mod read_aloud;
-pub mod report;
 pub mod ribbon;
 pub mod ribbon_keys;
 pub mod ruler_tabs;
@@ -188,8 +186,6 @@ pub struct Services {
     pub store_font: Option<Box<dyn Fn(&str, &[u8])>>,
     /// Web: forget a stored font (its stored file name) once the user removes it.
     pub forget_font: Option<Box<dyn Fn(&str)>>,
-    /// Browser and system user agent, included only when the user opens the problem-report form.
-    pub browser_info: Option<String>,
     /// Desktop: File › Options › General › Make Doc4Me the default for Word documents (#295),
     /// only from that button (never a programmatic command). Windows opens the Settings app's
     /// Default apps page (apps can't set defaults themselves); Linux and BSD set it with
@@ -1483,16 +1479,6 @@ impl WordApp {
                     self.ui.pointer = pointer;
                 }
                 json!({"pointer": self.ui.pointer.code()})
-            }
-            "ui.reportProblem" => {
-                let browser = self.services.browser_info.as_deref().unwrap_or("");
-                match report::report_url(env!("CARGO_PKG_VERSION"), browser) {
-                    Some(url) => {
-                        self.canvas.open_url = Some(url.clone());
-                        json!({"url": url})
-                    }
-                    None => return Some(Err("no problem-report form is configured".into())),
-                }
             }
             "ui.checkUpdates" => {
                 if let Some(v) = p.get("value") {

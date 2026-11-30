@@ -138,9 +138,6 @@ impl Exempt {
         // Recognized Functions: math notation (sin, log…), the same in every language.
         names.extend(doc4me_doc::math_linear::FUNCTION_NAMES.iter().map(|n| n.to_string()));
         names.extend(app.session.prefs.math_functions.iter().flatten().cloned());
-        for m in crate::credits::MODELS {
-            names.extend([m.company, m.model, m.version].map(str::to_string));
-        }
         Exempt { body: app.session.doc.plain_text(doc4me_doc::StoryRef::Body), names }
     }
 
@@ -222,8 +219,6 @@ fn untranslated_interface_text() {
         "tableProperties",
         "pasteSpecial",
         "about",
-        "contributors",
-        "models",
         "insertMergeField",
         "findRecipient",
         "caption",

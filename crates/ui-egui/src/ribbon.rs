@@ -271,13 +271,6 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                         let _ = app.run("ui.backstage", json!({"value": true, "page": "export"}));
                     }
                     ui.add_space(6.0);
-                    let report = ui.button(tl!("Report a problem")).on_hover_text(tl!("Open the problem-report form with app and browser details."));
-                    if report.clicked()
-                        && let Err(error) = app.run("ui.reportProblem", json!({}))
-                    {
-                        app.status(error);
-                    }
-                    ui.add_space(6.0);
                     let track = app.session.doc.settings.track_changes;
                     let mode =
                         crate::widgets::icon_text_menu_button(ui, "pencil", if track { tl!("Reviewing") } else { tl!("Editing") }, regular(12.0));
