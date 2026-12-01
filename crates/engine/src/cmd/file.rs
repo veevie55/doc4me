@@ -36,7 +36,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .pure(),
         CommandSpec::new("file.open", "Open", "File", open)
             .key("Mod+O / Mod+F12 / Mod+Alt+F2")
-            .params(r#"{"path": string, "data"?: base64 (the file's bytes; `path` then only names it), "password"?: string (for a password-protected Word document)}"#)
+            .params(r#"{"path": string, "data"?: base64 (the file's bytes; `path` then only names it), "password"?: string (for a password-protected Word document), "remote"?: bool (the source is a cloud download; Save asks where to keep a local copy)}"#)
             .pure(),
         CommandSpec::new("file.letterWizard", "Letter Wizard", "File › New", letter_wizard)
             .params(r#"{"senderName"?, "returnAddress"?, "date"?, "mailingInstructions"?, "recipientName"?, "recipientAddress"?, "attention"?, "subject"?, "salutation"?, "body"?, "closing"?, "senderJobTitle"?, "senderCompany"?, "senderInitials"?, "enclosures"?, "cc"?: string (lines separated by \n)} → a new letter from these; none of them opens the Letter Wizard"#)
@@ -254,9 +254,7 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
         "letter" => crate::sample::letter(),
         "resume" => crate::sample::resume(),
         "report" => crate::sample::report(),
-        "memo" => {
-            crate::sample::docx_template(template).ok_or_else(|| CmdError::Failed("bundled template could not be opened".into()))?
-        }
+        "memo" => crate::sample::docx_template(template).ok_or_else(|| CmdError::Failed("bundled template could not be opened".into()))?,
         _ => {
             // A blank document is written in the editing language (the templates' text is English).
             let mut d = s.blank_document();
@@ -280,6 +278,7 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
         s.push_ui_request(json!({"open": "openFile"}));
         return sel_result(s);
     };
+    let remote = p::bool(v, "remote").unwrap_or(false);
     let password = p::str(v, "password");
     let region = s.region();
     let (mut doc, encrypted) = if let Some(data) = p::str(v, "data") {
@@ -300,7 +299,12 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
         doc.apply_user_default_font(font, size);
     }
     s.set_document(doc);
-    s.path = Some(path.into());
+    if remote {
+        s.path = None;
+        s.file_name = std::path::Path::new(path).file_stem().map(|name| name.to_string_lossy().to_string());
+    } else {
+        s.path = Some(path.into());
+    }
     // Like Word, a document opened with a password is saved with it again.
     if encrypted {
         s.password = password.map(crate::io::Password::new);

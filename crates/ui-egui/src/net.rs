@@ -15,6 +15,9 @@ pub struct FetchRequest {
     pub url: String,
     /// POST this body with this content type; without it, GET.
     pub body: Option<(String, Vec<u8>)>,
+    /// Additional HTTP headers. The desktop host keeps these out of the curl command line because
+    /// OAuth bearer tokens must not be visible in process listings.
+    pub headers: Vec<(String, String)>,
     /// The most bytes taken: a longer answer is an error.
     pub max_bytes: u64,
     /// Desktop: write the answer to this file instead of handing it over (large downloads);
@@ -27,7 +30,7 @@ pub struct FetchRequest {
 impl FetchRequest {
     /// GET `url`, at most `max_bytes`.
     pub fn get(url: impl Into<String>, max_bytes: u64) -> FetchRequest {
-        FetchRequest { url: url.into(), body: None, max_bytes, to_file: None, progress: None }
+        FetchRequest { url: url.into(), body: None, headers: Vec::new(), max_bytes, to_file: None, progress: None }
     }
 }
 

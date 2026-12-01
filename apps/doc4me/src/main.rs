@@ -12,6 +12,7 @@
 mod animations;
 #[cfg(target_os = "macos")]
 mod apple_events;
+mod cloud_drive;
 mod control_server;
 mod default_apps;
 #[cfg(not(target_arch = "wasm32"))]
@@ -30,62 +31,182 @@ use doc4me_engine::Session;
 use doc4me_ui_egui::{
     Services, UiState, WordApp,
     paste_picture::ClipboardPicture,
-    window_geometry::{WindowGeometry, take_rescue},
+    window_geometry::{MIN_SIZE, WindowGeometry, take_rescue},
 };
 
-/// The app, the restored window geometry until the first frame has checked it, the control
-/// server's key file (removed on exit), the file dialogs the app asked for and, on macOS, the
-/// documents opened from Finder.
-struct App(
-    WordApp,
-    Option<WindowGeometry>,
-    Option<control_server::KeyFile>,
-    file_dialogs::Launcher,
-    #[cfg(target_os = "macos")] fmv_macos_events::Inbox,
-);
+/// State owned by the native app shell.
+struct App {
+    word: WordApp,
+    rescue: Option<WindowGeometry>,
+    key_file: Option<control_server::KeyFile>,
+    dialogs: file_dialogs::Launcher,
+    #[cfg(target_os = "macos")]
+    apple_events: fmv_macos_events::Inbox,
+    window_fit: WindowFit,
+}
+
+/// Fits the window on first launch and after a display size/scale change. A user resize or an OS
+/// snap/tile layout disables fitting until the display changes again.
+struct WindowFit {
+    auto_fit: bool,
+    monitor: Option<egui::Vec2>,
+    scale: Option<f32>,
+    last_size: Option<egui::Vec2>,
+    expected_size: Option<egui::Vec2>,
+    expected_frames: u8,
+    initialized: bool,
+    last_maximized: bool,
+}
+
+impl WindowFit {
+    fn new(restored: Option<WindowGeometry>) -> Self {
+        Self {
+            auto_fit: restored.map(|g| g.auto_fit).unwrap_or(true),
+            monitor: restored.and_then(|g| g.monitor.map(egui::Vec2::from)),
+            scale: restored.and_then(|g| g.monitor_pixels_per_point),
+            last_size: restored.map(|g| egui::vec2(g.width, g.height)),
+            expected_size: None,
+            expected_frames: 0,
+            initialized: false,
+            last_maximized: false,
+        }
+    }
+
+    /// Applies a fitted size when needed. The returned position from a one-time monitor rescue is
+    /// used as the origin before recentering the resized window.
+    fn update(
+        &mut self,
+        ctx: &egui::Context,
+        info: &egui::ViewportInfo,
+        current_size: egui::Vec2,
+        pixels_per_point: f32,
+        rescued_position: Option<egui::Pos2>,
+    ) {
+        if info.minimized == Some(true) || info.fullscreen == Some(true) {
+            return;
+        }
+        let monitor = info.monitor_size.filter(|s| s.is_finite() && s.x > 0.0 && s.y > 0.0);
+        let scale = (pixels_per_point.is_finite() && pixels_per_point > 0.0).then_some(pixels_per_point);
+        let display_changed = match (self.monitor, self.scale, monitor, scale) {
+            (Some(old), old_scale, Some(now), now_scale) => {
+                let logical_changed = (old - now).length() > 1.0;
+                let physical_changed = match (old_scale, now_scale) {
+                    (Some(a), Some(b)) => (old * a - now * b).length() > 1.0,
+                    _ => false,
+                };
+                logical_changed || physical_changed
+            }
+            _ => false,
+        };
+
+        let maximized = info.maximized == Some(true) && !cfg!(target_os = "macos");
+        let current_size = (current_size.is_finite() && current_size.x > 0.0 && current_size.y > 0.0).then_some(current_size);
+        let changed_size = !maximized && !self.last_maximized && self.last_size.zip(current_size).is_some_and(|(a, b)| (a - b).length() > 2.0);
+        let expected_matches = self.expected_size.zip(current_size).is_some_and(|(a, b)| (a - b).length() <= 2.0);
+
+        if expected_matches {
+            self.expected_size = None;
+            self.expected_frames = 0;
+        } else if self.expected_size.is_some() {
+            self.expected_frames = self.expected_frames.saturating_sub(1);
+            if self.expected_frames == 0 {
+                self.expected_size = None;
+            }
+            if changed_size && self.expected_size.is_none() {
+                self.auto_fit = false;
+            }
+        } else if self.initialized && changed_size && !maximized {
+            self.auto_fit = false;
+        }
+
+        // A physical or logical display change requires a fresh fit, even if the user had resized
+        // the window before. Ordinary resize and snap/tile events never reach this branch.
+        let should_fit = !maximized && monitor.is_some() && ((self.auto_fit && !self.initialized) || display_changed);
+        if should_fit && let Some(target) = monitor.and_then(WindowGeometry::fit_size) {
+            let minimum = MIN_SIZE.min(target);
+            ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(minimum));
+            if current_size.is_none_or(|size| (size - target).length() > 2.0) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(target));
+                self.expected_size = Some(target);
+                self.expected_frames = 8;
+                let old_size = current_size.or(self.last_size).unwrap_or(target);
+                let old_min = rescued_position.or_else(|| info.outer_rect.map(|r| r.min)).or_else(|| info.inner_rect.map(|r| r.min));
+                if let Some(pos) = old_min {
+                    let centered = pos + (old_size - target) * 0.5;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(centered));
+                }
+            }
+            self.auto_fit = true;
+        }
+
+        if let Some(monitor) = monitor {
+            self.monitor = Some(monitor);
+            self.scale = scale;
+        }
+        if let Some(current_size) = current_size {
+            self.last_size = Some(current_size);
+        }
+        self.initialized = monitor.is_some();
+        self.last_maximized = maximized;
+    }
+}
 
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
-        apple_events::poll(&self.4, &mut self.0, ctx);
-        self.0.logic(ctx);
-        self.3.show(frame);
-        let prev = self.0.ui.window;
+        apple_events::poll(&self.apple_events, &mut self.word, ctx);
+        self.word.logic(ctx);
+        self.dialogs.show(frame);
+        let prev = self.word.ui.window;
         let pixels_per_point = ctx.pixels_per_point();
-        self.0.ui.window = ctx.input(|i| WindowGeometry::track(prev, i.viewport(), i.viewport_rect().size(), pixels_per_point));
-        if let Some(pos) = ctx.input(|i| take_rescue(&mut self.1, i.viewport(), pixels_per_point)) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
+        let (info, size, rescue) = ctx.input(|i| {
+            let info = i.viewport().clone();
+            let size = info.inner_rect.map_or_else(|| i.viewport_rect().size(), |r| r.size());
+            let rescue = take_rescue(&mut self.rescue, &info, pixels_per_point);
+            (info, size, rescue)
+        });
+        self.window_fit.update(ctx, &info, size, pixels_per_point, rescue);
+        self.word.ui.window = WindowGeometry::track(prev, &info, size, pixels_per_point).map(|mut g| {
+            g.auto_fit = self.window_fit.auto_fit;
+            g
+        });
+        if let Some(pos) = rescue {
+            // The resize command also recentres from this rescue position. When no fit is needed,
+            // keep the existing off-screen-window recovery behavior.
+            if self.window_fit.expected_size.is_none() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
+            }
         }
         // The window's close button: with unsaved changes, ask first (`WordApp::close_requested`).
-        let closing = ctx.input(|i| i.viewport().close_requested());
-        if closing && !self.0.close_requested() {
+        let closing = info.close_requested();
+        if closing && !self.word.close_requested() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-        } else if closing || self.0.quit_requested {
+        } else if closing || self.word.quit_requested {
             // On macOS, letting eframe drop the window inside `-[NSApplication run]` aborts in
             // `-[_NSTouchBarFinderObservation invalidate]`. Command-Q calls `terminate:`. Once
             // the close is allowed, take that path instead of dropping the window on this turn.
             #[cfg(target_os = "macos")]
             {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.0.quit_requested = false;
-                schedule_macos_terminate(&self.0, self.2.as_ref());
+                self.word.quit_requested = false;
+                schedule_macos_terminate(&self.word, self.key_file.as_ref());
             }
             #[cfg(not(target_os = "macos"))]
-            if self.0.quit_requested {
+            if self.word.quit_requested {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
     }
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
-        self.0.raw_input_hook(raw);
+        self.word.raw_input_hook(raw);
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        self.0.ui(ui);
-        self.3.show(frame);
+        self.word.ui(ui);
+        self.dialogs.show(frame);
     }
     fn on_exit(&mut self) {
-        save_prefs(&self.0);
-        if let Some(key_file) = &self.2 {
+        save_prefs(&self.word);
+        if let Some(key_file) = &self.key_file {
             key_file.remove();
         }
     }
@@ -194,6 +315,7 @@ fn services(file_dialog: file_dialogs::Hook, ctx: &egui::Context) -> Services {
         clipboard_picture: Some(Box::new(clipboard_picture)),
         screen_clip: screen_clip::hook(ctx),
         fetch: Some(fetch::hook(ctx)),
+        cloud_drive: Some(cloud_drive::hook(ctx)),
         dictate: Some(dictate::hook(ctx)),
         make_default_app: default_apps::hook(),
         animations_enabled: Some(animations::hook(ctx)),
@@ -280,7 +402,7 @@ fn main() -> eframe::Result {
             .with_title("Doc4Me")
             .with_app_id("io.github.chatraweechai.doc4me")
             .with_inner_size([1440.0, 920.0])
-            .with_min_inner_size([760.0, 480.0])
+            .with_min_inner_size([480.0, 320.0])
             .with_drag_and_drop(true)
             .with_fullsize_content_view(true)
             .with_titlebar_shown(false)
@@ -352,14 +474,15 @@ fn main() -> eframe::Result {
                     log::warn!("{f}: {e}");
                 }
             }
-            Ok(Box::new(App(
-                app,
-                restored,
+            Ok(Box::new(App {
+                word: app,
+                rescue: restored,
                 key_file,
                 dialogs,
                 #[cfg(target_os = "macos")]
-                apple_events.connect(&cc.egui_ctx),
-            )))
+                apple_events: apple_events.connect(&cc.egui_ctx),
+                window_fit: WindowFit::new(restored),
+            }))
         }),
     )
 }

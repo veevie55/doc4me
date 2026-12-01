@@ -6,14 +6,18 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The smallest window restored: the desktop app's minimum inner size.
-pub const MIN_SIZE: egui::Vec2 = egui::vec2(760.0, 480.0);
+/// The smallest window restored: low enough to fit compact displays while keeping the ribbon usable.
+pub const MIN_SIZE: egui::Vec2 = egui::vec2(480.0, 320.0);
 /// Larger saved sizes are corrupt. eframe also shrinks the start size to the largest monitor.
 const MAX_SIZE: egui::Vec2 = egui::vec2(16384.0, 16384.0);
 /// Saved positions farther from the origin than this are corrupt.
 const MAX_COORD: f32 = 32768.0;
 /// A saved pixels-per-point value outside this range is corrupt or unusable for monitor comparisons.
 const MAX_MONITOR_SCALE: f32 = 16.0;
+
+fn default_auto_fit() -> bool {
+    true
+}
 
 /// The window as it was when the app last closed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -26,6 +30,9 @@ pub struct WindowGeometry {
     pub width: f32,
     pub height: f32,
     pub maximized: bool,
+    /// Whether the size follows the display until the user resizes or tiles the window.
+    #[serde(default = "default_auto_fit")]
+    pub auto_fit: bool,
     /// Size of the monitor the window was on, to notice when that monitor is gone.
     pub monitor: Option<[f32; 2]>,
     /// Effective pixels per point used to measure `monitor`. Paired with `monitor` to compare
@@ -53,21 +60,44 @@ impl WindowGeometry {
         let size = info.inner_rect.map_or(content_size, |r| r.size());
         let position = rect.map(|r| [r.min.x, r.min.y]);
         let monitor = info.monitor_size.map(|s| [s.x, s.y]);
-        Self { position, width: size.x, height: size.y, maximized, monitor, monitor_pixels_per_point: Some(pixels_per_point) }.sanitized().or(prev)
+        Self {
+            position,
+            width: size.x,
+            height: size.y,
+            maximized,
+            auto_fit: prev.map(|g| g.auto_fit).unwrap_or(true),
+            monitor,
+            monitor_pixels_per_point: Some(pixels_per_point),
+        }
+        .sanitized()
+        .or(prev)
     }
 
-    /// `None` for a size that isn't positive and finite. Otherwise the size is clamped to
-    /// [`MIN_SIZE`]..=16384, and invalid position, monitor size or pixels-per-point value are dropped.
+    /// `None` for a size that isn't positive and finite. Otherwise the size is clamped to the
+    /// current monitor's minimum through 16384, and invalid position, monitor size or
+    /// pixels-per-point value are dropped.
     pub fn sanitized(self) -> Option<Self> {
         let size = egui::vec2(self.width, self.height);
         if !size.is_finite() || size.x <= 0.0 || size.y <= 0.0 {
             return None;
         }
-        let size = size.clamp(MIN_SIZE, MAX_SIZE);
-        let position = self.position.filter(|p| p.iter().all(|c| c.is_finite() && c.abs() <= MAX_COORD));
         let monitor = self.monitor.filter(|m| m.iter().all(|c| c.is_finite() && *c > 0.0 && *c <= MAX_SIZE.x));
+        let minimum = monitor.and_then(|m| Self::fit_size(egui::Vec2::from(m))).map(|available| MIN_SIZE.min(available)).unwrap_or(MIN_SIZE);
+        let size = size.max(minimum).min(MAX_SIZE);
+        let position = self.position.filter(|p| p.iter().all(|c| c.is_finite() && c.abs() <= MAX_COORD));
         let monitor_pixels_per_point = self.monitor_pixels_per_point.filter(|s| s.is_finite() && *s > 0.0 && *s <= MAX_MONITOR_SCALE);
-        Some(Self { position, width: size.x, height: size.y, maximized: self.maximized, monitor, monitor_pixels_per_point })
+        Some(Self { position, width: size.x, height: size.y, maximized: self.maximized, auto_fit: self.auto_fit, monitor, monitor_pixels_per_point })
+    }
+
+    /// A window that leaves a small border for the desktop panel and window controls, in the
+    /// current monitor's logical points. For a compact monitor, the minimum shrinks to stay inside.
+    pub fn fit_size(monitor: egui::Vec2) -> Option<egui::Vec2> {
+        if !monitor.is_finite() || monitor.x <= 0.0 || monitor.y <= 0.0 {
+            return None;
+        }
+        let available = egui::vec2(monitor.x * 0.94, monitor.y * 0.88).min(MAX_SIZE);
+        let minimum = MIN_SIZE.min(available);
+        Some(available.max(minimum))
     }
 
     /// Open the window at this size, position and maximized state.
@@ -160,6 +190,7 @@ mod tests {
             width: 1200.0,
             height: 800.0,
             maximized: false,
+            auto_fit: true,
             monitor: Some([1920.0, 1080.0]),
             monitor_pixels_per_point: Some(1.0),
         }
@@ -209,6 +240,7 @@ mod tests {
                 width: 1000.0,
                 height: 700.0,
                 maximized: false,
+                auto_fit: true,
                 monitor: None,
                 monitor_pixels_per_point: Some(1.0)
             })

@@ -346,6 +346,54 @@ fn open_page(app: &mut WordApp, ui: &mut Ui) {
     {
         let _ = app.run("ui.fileBrowser", json!({}));
     }
+    if app.services.cloud_drive.is_some() {
+        ui.add_space(14.0);
+        ui.separator();
+        ui.label(egui::RichText::new(tl!("Open from Google Drive or OneDrive")).font(medium(15.0)));
+        ui.add_space(6.0);
+        let can_request = app.cloud_drive.pending.is_none();
+        ui.horizontal(|ui| {
+            let field_width = (ui.available_width() - 100.0).max(160.0);
+            ui.add_sized(
+                [field_width, 30.0],
+                egui::TextEdit::singleline(&mut app.cloud_drive.link).hint_text(tl!("Paste a Google Drive or OneDrive link")),
+            );
+            if ui.add_enabled(can_request, egui::Button::new(tl!("Open link"))).clicked() {
+                let link = app.cloud_drive.link.trim().to_string();
+                if !link.is_empty() {
+                    app.request_cloud_drive(crate::cloud_drive::CloudDriveAction::OpenLink(link));
+                }
+            }
+        });
+        ui.horizontal(|ui| {
+            if ui.add_enabled(can_request, egui::Button::new(tl!("Browse Google Drive…"))).clicked() {
+                app.request_cloud_drive(crate::cloud_drive::CloudDriveAction::List(crate::cloud_drive::CloudProvider::GoogleDrive));
+            }
+            if ui.add_enabled(can_request, egui::Button::new(tl!("Browse OneDrive…"))).clicked() {
+                app.request_cloud_drive(crate::cloud_drive::CloudDriveAction::List(crate::cloud_drive::CloudProvider::OneDrive));
+            }
+        });
+        if app.cloud_drive.pending.is_some() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(tl!("Connecting to cloud storage…"));
+            });
+        }
+        if let Some(error) = &app.cloud_drive.error {
+            ui.colored_label(ui.visuals().error_fg_color, tl!(error));
+        }
+        if !app.cloud_drive.files.is_empty() {
+            ui.add_space(6.0);
+            ui.label(tl!("Choose a document to open"));
+            for file in app.cloud_drive.files.clone() {
+                if ui.add_enabled(can_request, egui::Button::new(file.name.clone())).clicked() {
+                    app.request_cloud_drive(crate::cloud_drive::CloudDriveAction::Download(file));
+                }
+            }
+        } else if app.cloud_drive.provider.is_some() && app.cloud_drive.pending.is_none() && app.cloud_drive.error.is_none() {
+            ui.label(tl!("No supported documents were found in the cloud folder."));
+        }
+    }
     ui.add_space(18.0);
     open_list(app, ui);
 }

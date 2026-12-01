@@ -21,6 +21,8 @@ doc4me-control-key = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "links"] }
 egui = { workspace = true }
 serde_json = { workspace = true }
+base64 = { workspace = true }
+url = "2"
 log = { workspace = true }
 
 [build-dependencies]

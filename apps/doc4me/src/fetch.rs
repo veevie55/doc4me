@@ -55,6 +55,7 @@ fn curl() -> Option<PathBuf> {
 }
 
 /// The arguments for `req` (the address comes last, after `--`, so it can't be read as an option).
+#[cfg(test)]
 fn args(req: &FetchRequest) -> Vec<String> {
     let mut a: Vec<String> = [
         "--silent",
@@ -87,11 +88,116 @@ fn args(req: &FetchRequest) -> Vec<String> {
     a
 }
 
+/// A short-lived curl config file keeps OAuth tokens and private sharing URLs out of the process
+/// command line. It is created with owner-only permissions on Unix and removed on every exit path.
+struct CurlConfig {
+    path: PathBuf,
+    response_headers: Option<PathBuf>,
+}
+
+impl Drop for CurlConfig {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+        if let Some(path) = &self.response_headers {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+fn curl_quoted(value: &str) -> String {
+    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+fn curl_config(req: &FetchRequest) -> Result<CurlConfig, String> {
+    if !doc4me_ui_egui::net::allowed(&req.url) {
+        return Err("only https addresses can be used".into());
+    }
+    for (name, value) in &req.headers {
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') || value.bytes().any(|b| b.is_ascii_control()) {
+            return Err("the request contains an invalid HTTP header".into());
+        }
+    }
+    let user_agent = format!("Doc4Me/{} (+https://github.com/chatraweechai/doc4me)", doc4me_engine::build_info::version_or_commit());
+    let follows_redirects = !req.headers.iter().any(|(name, _)| name.eq_ignore_ascii_case("authorization"));
+    let mut config = String::from("silent\nshow-error\nfail\n");
+    if follows_redirects {
+        config.push_str("location\n");
+    }
+    config.push_str("max-redirs = 5\nproto = \"=https\"\nproto-redir = \"=https\"\nconnect-timeout = 20\nmax-time = ");
+    config.push_str(MAX_SECONDS);
+    config.push_str("\n");
+    config.push_str(&format!("max-filesize = {}\n", req.max_bytes));
+    config.push_str(&format!("user-agent = {}\n", curl_quoted(&user_agent)));
+    config.push_str(&format!("url = {}\n", curl_quoted(&req.url)));
+    if let Some((content_type, _)) = &req.body {
+        let content_type = content_type.replace(['\r', '\n'], "");
+        config.push_str(&format!("header = {}\n", curl_quoted(&format!("Content-Type: {content_type}"))));
+        config.push_str("data-binary = \"@-\"\n");
+    }
+    for (name, value) in &req.headers {
+        config.push_str(&format!("header = {}\n", curl_quoted(&format!("{name}: {value}"))));
+    }
+
+    for _ in 0..8 {
+        let mut random = [0u8; 16];
+        getrandom::fill(&mut random).map_err(|e| format!("couldn't create a private curl config: {e}"))?;
+        let suffix = random.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let path = std::env::temp_dir().join(format!("doc4me-curl-{suffix}.conf"));
+        let response_headers = (!follows_redirects).then(|| std::env::temp_dir().join(format!("doc4me-curl-{suffix}.headers")));
+        if let Some(header_path) = &response_headers {
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            options.mode(0o600);
+            match options.open(header_path) {
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("couldn't create a private response header file: {e}")),
+            }
+        }
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        options.mode(0o600);
+        match options.open(&path) {
+            Ok(mut file) => {
+                let mut attempt_config = config.clone();
+                if let Some(header_path) = &response_headers {
+                    attempt_config.push_str(&format!("dump-header = {}\n", curl_quoted(&header_path.to_string_lossy())));
+                }
+                if let Err(e) = file.write_all(attempt_config.as_bytes()) {
+                    drop(file);
+                    let _ = std::fs::remove_file(&path);
+                    if let Some(header_path) = &response_headers {
+                        let _ = std::fs::remove_file(header_path);
+                    }
+                    return Err(format!("couldn't write a private curl config: {e}"));
+                }
+                return Ok(CurlConfig { path, response_headers });
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                if let Some(header_path) = &response_headers {
+                    let _ = std::fs::remove_file(header_path);
+                }
+                continue;
+            }
+            Err(e) => {
+                if let Some(header_path) = &response_headers {
+                    let _ = std::fs::remove_file(header_path);
+                }
+                return Err(format!("couldn't create a private curl config: {e}"));
+            }
+        }
+    }
+    Err("couldn't create a private curl config".into())
+}
+
 pub(crate) fn fetch(req: &FetchRequest) -> FetchAnswer {
     if !doc4me_ui_egui::net::allowed(&req.url) {
         return Err("only https addresses can be used".into());
     }
     let curl = curl().ok_or("the system's curl isn't installed (it is needed for online features)")?;
+    let config = curl_config(req)?;
     let mut file = match &req.to_file {
         Some(path) => {
             let mut options = OpenOptions::new();
@@ -103,7 +209,11 @@ pub(crate) fn fetch(req: &FetchRequest) -> FetchAnswer {
         None => None,
     };
     let mut cmd = Command::new(&curl);
-    cmd.args(args(req)).stdin(if req.body.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.arg("--config")
+        .arg(&config.path)
+        .stdin(if req.body.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(target_os = "windows")]
     {
         // No console window flashing up for curl.
@@ -155,10 +265,56 @@ pub(crate) fn fetch(req: &FetchRequest) -> FetchAnswer {
         let err = err.trim();
         return Err(if err.is_empty() { format!("the request failed ({status})") } else { err.chars().take(300).collect() });
     }
+    if let Some(headers) = &config.response_headers
+        && let Some((code, location)) = response_location(headers)
+    {
+        let Some(location) = location else { return Err(format!("the cloud service returned an HTTP redirect ({code}) without a download link")) };
+        if req.body.is_some() {
+            return Err("the cloud service redirected an authenticated upload request".into());
+        }
+        let target = url::Url::parse(&req.url)
+            .and_then(|base| base.join(&location))
+            .map_err(|e| format!("the cloud service returned an invalid download link: {e}"))?;
+        if !doc4me_ui_egui::net::allowed(target.as_str()) {
+            return Err("the cloud service redirected to an unsafe address".into());
+        }
+        drop(file.take());
+        if let Some(path) = &req.to_file {
+            let _ = std::fs::remove_file(path);
+        }
+        drop(config);
+        if let Some(progress) = &req.progress {
+            progress.store(0, Ordering::Relaxed);
+        }
+        let mut follow = FetchRequest::get(target.to_string(), req.max_bytes);
+        follow.to_file = req.to_file.clone();
+        follow.progress = req.progress.clone();
+        return fetch(&follow);
+    }
     if let Some(f) = file {
         f.sync_all().map_err(|e| format!("couldn't write the download: {e}"))?;
     }
     Ok(body)
+}
+
+/// Returns the final response status and its Location header, if any. Authenticated requests don't
+/// follow redirects in curl: a redirect might otherwise forward a custom Authorization header.
+fn response_location(path: &std::path::Path) -> Option<(u16, Option<String>)> {
+    let headers = std::fs::read_to_string(path).ok()?;
+    let mut status = None;
+    let mut location = None;
+    for line in headers.lines() {
+        if let Some(code) = line.strip_prefix("HTTP/").and_then(|line| line.split_whitespace().nth(1)).and_then(|code| code.parse::<u16>().ok()) {
+            status = Some(code);
+            location = None;
+        } else if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("location")
+        {
+            location = Some(value.trim().to_string());
+        }
+    }
+    let status = status?;
+    matches!(status, 301 | 302 | 303 | 307 | 308).then_some((status, location))
 }
 
 #[cfg(test)]

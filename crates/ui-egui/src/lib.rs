@@ -31,6 +31,7 @@ pub mod caret_glide;
 pub mod chart_format_pane;
 pub mod chrome;
 pub mod citation_options;
+pub mod cloud_drive;
 pub mod colors;
 pub mod content_controls;
 pub mod control;
@@ -161,6 +162,9 @@ pub struct Services {
     /// model): make `req` and answer on the returned channel, waking the UI. The desktop app uses
     /// the system's `curl`, the web app the browser. See [`net`].
     pub fetch: Option<Box<dyn Fn(net::FetchRequest) -> std::sync::mpsc::Receiver<net::FetchAnswer>>>,
+    /// Desktop: browse and open Google Drive or OneDrive documents. OAuth and network access
+    /// remain in the host; this hook answers asynchronously and is absent in the web build.
+    pub cloud_drive: Option<cloud_drive::CloudDriveHook>,
     /// Desktop: Home › Dictate. Listen to the microphone and recognise speech on the computer
     /// (whisper.cpp), sending events on the returned channel until the stop switch is set; an
     /// `Err` says it couldn't start. See [`dictate`].
@@ -326,6 +330,12 @@ pub struct UiState {
     /// Translate, Get Add-ins, Dictate's speech model and release checks. When off, every request
     /// through these services is blocked.
     pub online_services: bool,
+    /// File › Options › Trust Center: the public OAuth client ID configured by the user for
+    /// Google Drive. This is an identifier, never a client secret or access token.
+    pub google_drive_client_id: String,
+    /// File › Options › Trust Center: the public OAuth client ID configured by the user for
+    /// OneDrive. This is an identifier, never a client secret or access token.
+    pub onedrive_client_id: String,
     /// File › Options › General: ask once a day at start-up for newer Doc4Me releases.
     pub check_updates: bool,
     /// Whether the user has answered the one-time update-check permission prompt.
@@ -400,6 +410,8 @@ impl Default for UiState {
             translator: translator::Settings::default(),
             addins: Vec::new(),
             online_services: true,
+            google_drive_client_id: String::new(),
+            onedrive_client_id: String::new(),
             check_updates: false,
             update_asked: false,
             update_checked_on: String::new(),
@@ -553,6 +565,8 @@ pub struct WordApp {
     pub(crate) outline_prev_tab: Option<String>,
     /// Zotero commands in flight (`ui.zotero.*`).
     pub zotero: zotero::ZoteroLink,
+    /// File › Open: cloud provider links and the current asynchronous Drive request.
+    pub(crate) cloud_drive: cloud_drive::State,
     /// The egui context, once the first frame has run (background work wakes the UI with it).
     pub(crate) ctx: Option<egui::Context>,
     /// Read Aloud: the start of the sentence the caret was last moved to, and the last error shown.
@@ -703,6 +717,7 @@ impl WordApp {
             smart_art_typing: None,
             outline_prev_tab: None,
             zotero: zotero::ZoteroLink::default(),
+            cloud_drive: cloud_drive::State::default(),
             ctx: None,
             read_aloud_at: None,
             read_aloud_error: None,
@@ -1814,6 +1829,43 @@ impl WordApp {
         if title.is_empty() { tl!("Document1").into() } else { title }
     }
 
+    /// Start one cloud request through the desktop host. Credentials entered in the Trust Center
+    /// are public OAuth client IDs; access and refresh tokens never enter persisted UI state.
+    pub(crate) fn request_cloud_drive(&mut self, action: cloud_drive::CloudDriveAction) {
+        if !self.ui.online_services {
+            self.cloud_drive.error = Some(tl!("Online services are turned off (File › Options › Trust Center).").into());
+            return;
+        }
+        let request = cloud_drive::CloudDriveRequest {
+            action,
+            google_client_id: self.ui.google_drive_client_id.trim().to_string(),
+            onedrive_client_id: self.ui.onedrive_client_id.trim().to_string(),
+        };
+        self.cloud_drive.start(self.services.cloud_drive.as_ref(), request);
+    }
+
+    fn poll_cloud_drive(&mut self) {
+        let Some(answer) = self.cloud_drive.poll() else { return };
+        match answer {
+            Ok(cloud_drive::CloudDriveResponse::Files { provider, files }) => {
+                self.cloud_drive.provider = Some(provider);
+                self.cloud_drive.files = files;
+                self.cloud_drive.error = None;
+            }
+            Ok(cloud_drive::CloudDriveResponse::Document { name, bytes }) => {
+                let params = json!({
+                    "path": name,
+                    "data": doc4me_engine::cmd::insert::base64_encode(&bytes),
+                    "remote": true,
+                });
+                if let Err(error) = self.run("file.open", params) {
+                    self.cloud_drive.error = Some(error);
+                }
+            }
+            Err(error) => self.cloud_drive.error = Some(error),
+        }
+    }
+
     /// Per-frame logic before layout: control requests, screenshots, shortcuts, file drops.
     pub fn logic(&mut self, ctx: &egui::Context) {
         // egui's AccessKit update must carry the focused node in its node list; a frame that drops
@@ -1822,6 +1874,7 @@ impl WordApp {
         self.frame_start = now_ms();
         let lang = i18n::Lang::from_pref(&self.ui.language);
         i18n::set_current(lang);
+        self.poll_cloud_drive();
         // New documents are written in the interface's language when Doc4Me can proof it
         // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
         if self.applied_editing != Some(lang) {

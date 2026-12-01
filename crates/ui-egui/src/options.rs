@@ -784,7 +784,19 @@ fn trust_center(app: &mut WordApp, ui: &mut Ui) {
     ui.checkbox(&mut app.ui.online_services, tl!("Allow Doc4Me to use online services"));
     note(
         ui,
-        "Online Pictures (Openverse), Translate (MyMemory or your LibreTranslate server), Get Add-ins and the download of Dictate's speech model connect to the internet, and only when you use them. Turned off, Doc4Me makes no connection of its own.",
+        "Online Pictures (Openverse), Translate (MyMemory or your LibreTranslate server), Get Add-ins, Dictate's speech model, and Google Drive and OneDrive connect only when you use them. Turned off, Doc4Me makes no connection of its own.",
+    );
+    ui.add_space(10.0);
+    ui.label(tl!("Google Drive OAuth client ID"));
+    ui.text_edit_singleline(&mut app.ui.google_drive_client_id);
+    ui.hyperlink_to(tl!("Set up a Google desktop OAuth client"), "https://console.cloud.google.com/apis/credentials");
+    ui.add_space(8.0);
+    ui.label(tl!("OneDrive OAuth client ID"));
+    ui.text_edit_singleline(&mut app.ui.onedrive_client_id);
+    ui.hyperlink_to(tl!("Set up a Microsoft desktop app"), "https://entra.microsoft.com/");
+    note(
+        ui,
+        "Use a public desktop app registration and PKCE. Doc4Me does not use a client secret. OAuth tokens stay in memory and in a private, temporary curl config that is removed after each request; tokens aren't saved in preferences. OneDrive shared links may request Microsoft's Files.ReadWrite delegated permission; Doc4Me uses it only to read and download the file.",
     );
 }
 
