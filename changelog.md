@@ -1,6 +1,6 @@
 # Changelog และรายการความสามารถของ Doc4Me
 
-อัปเดตเมื่อ **30 November 2026 15:11 ICT (Asia/Bangkok)** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified code push `d5f41a94ccead22be67fae36427702f503250287`
+อัปเดตเมื่อ **1 December 2026** · ปลายทาง `main` · command catalog ของ Doc4Me **783 รายการ** · latest verified product-code commit `30c47db631aa6cd2c0b70611d1b1696231dcb1a3`
 
 เอกสารนี้รวมบันทึกการเปลี่ยนแปลง รายการความสามารถที่เปิดผ่าน command catalog และภาพประกอบของ Doc4Me รายการคำสั่งจัดตามตำแหน่งใน UI โดยระบุ command ID, คีย์ลัด, พารามิเตอร์ และชนิดการทำงาน
 
@@ -31,9 +31,15 @@ flowchart LR
 
 ## [Unreleased]
 
+## v1.2.1 · ฟีเจอร์และการเปลี่ยนแปลง · 2026-12-01
+
+- **Google Drive และ OneDrive (เดสก์ท็อป):** จาก File › Open เรียกดูไฟล์หรือวางลิงก์เพื่อเปิดเอกสารที่รองรับใน Doc4Me; การบันทึกเอกสารที่เปิดจากคลาวด์ให้เลือกเก็บสำเนาในเครื่อง
+- **การเชื่อมต่อ:** ต้องเปิดบริการออนไลน์และตั้ง OAuth client ID สาธารณะใน File › Options › Trust Center; ใช้ system browser กับ PKCE, ไม่ใช้ client secret และเก็บ token ไว้ในหน่วยความจำระหว่างใช้งานเท่านั้น
 - **ถอดแม่แบบบัญชีออก:** ลบแม่แบบบัญชีสามชนิดออกจาก File › New, command catalog, ไฟล์ประกอบ และการแปลข้อความ; ไม่นำกลับมาในรุ่นถัดไป
-- **นำ UI ออกจากผลิตภัณฑ์:** เอาแท็บผู้ร่วมพัฒนาและโมเดลออกจาก About รวมทั้งปุ่ม คำสั่ง และแบบฟอร์มรายงานปัญหา; จะไม่เพิ่ม UI หรือเส้นทางเหล่านี้กลับมา
+- **นำ UI ออกจากผลิตภัณฑ์:** เอาแท็บ Contributors และ Models ออกจาก About รวมทั้งปุ่ม คำสั่ง และแบบฟอร์ม Report a problem; จะไม่เพิ่ม UI หรือเส้นทางเหล่านี้กลับมา
 - **การเผยแพร่:** ปรับ `Cargo.lock` ให้ตรงกับ dependency หลังถอด build dependency เพื่อให้ release builds ที่ใช้ `--locked` ทำงานได้
+
+![แผนภาพการเปิดเอกสารจาก Google Drive หรือ OneDrive แล้วบันทึกสำเนาในเครื่อง](docs/images/cloud-storage.svg)
 
 ## v1.2.0 · ฟีเจอร์ในรุ่นที่เผยแพร่
 
@@ -93,6 +99,7 @@ flowchart LR
 | `63e30d4` | 2026-11-29 21:09:23 ICT | ถอดแม่แบบบัญชีจาก File › New, command schema และไฟล์ประกอบ พร้อมบันทึกไม่ให้นำกลับมาในรุ่นถัดไป | push 2026-11-29 21:09 ICT; `origin/main` ยืนยัน SHA `63e30d474e0cd8c07e8d088f347881442232a34b` |
 | `98bf46b` | 2026-11-30 13:47:20 ICT | ถอดแท็บผู้ร่วมพัฒนา/โมเดลจาก About และปุ่ม/คำสั่ง/แบบฟอร์มรายงานปัญหา พร้อมบันทึกไม่ให้นำกลับมา | push 2026-11-30 13:47 ICT; `origin/main` ยืนยัน SHA `98bf46b2e97e5fcf9b4efd89a58596fa7909ac2b` |
 | `d5f41a9` | 2026-11-30 15:11:52 ICT | sync `Cargo.lock` กับ dependencies ปัจจุบัน; แก้ Linux/Windows release builds ที่หยุดเพราะ `--locked` | push 2026-11-30 15:11 ICT; `origin/main` ยืนยัน SHA `d5f41a94ccead22be67fae36427702f503250287` |
+| `30c47db` | 2026-12-01 15:29:38 ICT | เพิ่มการเรียกดูและเปิดเอกสารจาก Google Drive และ OneDrive บนเดสก์ท็อป | push 2026-12-01 15:29 ICT; `origin/main` ยืนยัน SHA `30c47db631aa6cd2c0b70611d1b1696231dcb1a3` |
 
 เวลาที่แสดงเป็นเขตเวลาไทย (Asia/Bangkok); ทุก SHA ในรายการข้างต้นตรวจยืนยันกับ `origin/main` แล้วด้วย `git ls-remote origin refs/heads/main`.
 

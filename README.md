@@ -10,7 +10,15 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 ![หน้าจอภาษาไทยของ Doc4Me กับเอกสารภาษาไทย](docs/images/thai.png)
 
-**ลองใช้งาน:** [Web App](https://veevie55.github.io/doc4me/)
+**ดาวน์โหลดรุ่นล่าสุด:** [v1.2.1](https://github.com/veevie55/doc4me/releases/tag/v1.2.1) · **ลองใช้งาน:** [Web App](https://veevie55.github.io/doc4me/)
+
+## ไฮไลต์ v1.2.1
+
+![แผนภาพการเปิดและแก้ไขเอกสารจาก Google Drive หรือ OneDrive](docs/images/cloud-storage.svg)
+
+- **เปิดเอกสารจาก Google Drive และ OneDrive บนเดสก์ท็อป:** เรียกดูไฟล์หรือวางลิงก์จากหน้า File › Open แล้วเปิดเอกสารที่รองรับเพื่อแก้ไขใน Doc4Me การบันทึกจะให้เลือกเก็บสำเนาไว้ในเครื่อง
+- **เชื่อมต่อเมื่อผู้ใช้เลือก:** เปิดใช้บริการออนไลน์และใส่ OAuth client ID สาธารณะของผู้ให้บริการใน File › Options › Trust Center การยืนยันตัวตนใช้เบราว์เซอร์ระบบและ PKCE; Doc4Me ไม่ใช้ client secret และไม่บันทึก OAuth token ไว้ใน preferences
+- **ปรับส่วนติดต่อให้กระชับขึ้น:** นำแม่แบบบัญชีสามแบบออกจาก File › New รวมถึงแท็บ Contributors และ Models ใน About กับปุ่มและแบบฟอร์ม Report a problem
 
 ## ความสามารถเด่นของ Doc4Me
 
