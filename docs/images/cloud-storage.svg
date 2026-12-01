@@ -1,43 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
-  <title id="title">เปิดเอกสารจาก Google Drive และ OneDrive ใน Doc4Me</title>
-  <desc id="desc">เลือกผู้ให้บริการหรือวางลิงก์ ยืนยันตัวตนผ่านเบราว์เซอร์ ดาวน์โหลดเอกสารมาแก้ไขใน Doc4Me และบันทึกเป็นสำเนาในเครื่อง</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" role="img" aria-labelledby="title desc">
+  <title id="title">เปิดและแก้ไขเอกสารจาก Google Drive และ OneDrive ใน Doc4Me</title>
+  <desc id="desc">เปิด File › Open แล้วเลือกผู้ให้บริการเพื่อเรียกดูไฟล์หรือวางลิงก์ ยืนยันตัวตนผ่านเบราว์เซอร์ด้วย PKCE เมื่อจำเป็น ดาวน์โหลดมาแก้ไขใน Doc4Me และบันทึกสำเนาในเครื่อง ไม่อัปโหลดกลับไปยังคลาวด์</desc>
   <defs>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/>
-    </marker>
+    <!-- Design tokens from crates/ui-egui/src/theme.rs. -->
     <style>
-      text { font-family: "Noto Sans Thai", "Sarabun", sans-serif; fill: #172033; }
-      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 2; }
-      .accent { fill: #eff6ff; stroke: #60a5fa; }
-      .cloud { fill: #f8fafc; stroke: #94a3b8; }
-      .title { font-size: 20px; font-weight: 700; }
-      .label { font-size: 16px; }
-      .small { font-size: 13px; fill: #475569; }
-      .arrow { fill: none; stroke: #64748b; stroke-width: 2.5; marker-end: url(#arrow); }
+      text { font-family: Sarabun, "Noto Sans Thai", Leelawadee UI, Tahoma, sans-serif; fill: #242424; }
+      .canvas { fill: #f9f9f9; stroke: #e1e1e1; }
+      .card { fill: #fff; stroke: #e1e1e1; }
+      .soft { fill: #dde3f8; }
+      .accent { fill: #3b5bdb; }
+      .ink { fill: #2b47b5; }
+      .muted { fill: #616161; }
+      .line { fill: none; stroke: #3b5bdb; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .rule { stroke: #c8c8c8; stroke-width: 1.2; }
+      .heading { font-size: 29px; font-weight: 700; }
+      .sub { font-size: 17px; }
+      .step { font-size: 16px; font-weight: 700; }
+      .label { font-size: 18px; font-weight: 700; }
+      .detail { font-size: 16px; }
+      .micro { font-size: 14px; }
+      @media (prefers-color-scheme: dark) {
+        text { fill: #eee; }
+        .canvas { fill: #1f1f1f; stroke: #3a3a3a; }
+        .card { fill: #262626; stroke: #3a3a3a; }
+        .soft { fill: #2e3a66; }
+        .accent { fill: #7a93f0; }
+        .ink { fill: #9cb0f5; }
+        .muted { fill: #c8c8c8; }
+        .line { stroke: #7a93f0; }
+        .rule { stroke: #555; }
+      }
     </style>
   </defs>
-  <rect width="960" height="330" rx="20" fill="#f1f5f9"/>
-  <text x="480" y="38" text-anchor="middle" class="title">เปิดและแก้ไขเอกสารจากที่เก็บข้อมูลบนคลาวด์</text>
-  <rect x="34" y="106" width="180" height="94" rx="14" class="card accent"/>
-  <text x="124" y="143" text-anchor="middle" class="title">Doc4Me</text>
-  <text x="124" y="172" text-anchor="middle" class="small">File › Open · วางลิงก์</text>
-  <rect x="286" y="82" width="190" height="78" rx="14" class="card cloud"/>
-  <text x="381" y="116" text-anchor="middle" class="title">Google Drive</text>
-  <text x="381" y="140" text-anchor="middle" class="small">เรียกดูหรือเปิดลิงก์</text>
-  <rect x="286" y="176" width="190" height="78" rx="14" class="card cloud"/>
-  <text x="381" y="210" text-anchor="middle" class="title">OneDrive</text>
-  <text x="381" y="234" text-anchor="middle" class="small">เรียกดูหรือเปิดลิงก์</text>
-  <rect x="544" y="106" width="180" height="94" rx="14" class="card accent"/>
-  <text x="634" y="143" text-anchor="middle" class="title">แก้ไขใน Doc4Me</text>
-  <text x="634" y="172" text-anchor="middle" class="small">ดาวน์โหลดแล้วเปิดเอกสาร</text>
-  <rect x="778" y="106" width="148" height="94" rx="14" class="card"/>
-  <text x="852" y="143" text-anchor="middle" class="title">สำเนาในเครื่อง</text>
-  <text x="852" y="172" text-anchor="middle" class="small">บันทึกไว้ในเครื่อง</text>
-  <path d="M214 153 H270 V121 H280" class="arrow"/>
-  <path d="M270 153 V215 H280" class="arrow"/>
-  <path d="M476 121 H530" class="arrow"/>
-  <path d="M476 215 H512 V174 H530" class="arrow"/>
-  <path d="M724 153 H764" class="arrow"/>
-  <rect x="206" y="274" width="548" height="36" rx="10" fill="#e2e8f0"/>
-  <text x="480" y="298" text-anchor="middle" class="small">ตั้ง OAuth client ID ใน Trust Center · ยืนยันตัวตนผ่านเบราว์เซอร์ด้วย PKCE</text>
+  <rect x="1" y="1" width="958" height="388" rx="18" class="canvas"/>
+  <!-- Original project app icon, scaled from assets/app-icon/hicolor/scalable/apps/io.github.chatraweechai.doc4me.svg. -->
+  <g transform="translate(24 25) scale(.10546875)">
+    <rect width="512" height="512" rx="112" fill="#3B5BDB"/>
+    <g transform="rotate(-6 256 256)">
+      <path d="M150 92 H322 L384 154 V420 H150 Z" fill="#efe9dc" stroke="#0b0b0c" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M322 92 V154 H384" fill="none" stroke="#0b0b0c" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M190 200 H344 M190 246 H344 M190 292 H344 M190 338 H290" fill="none" stroke="#0b0b0c" stroke-width="14" stroke-linecap="round"/>
+    </g>
+    <path d="M300 410 L418 292 L446 320 L328 438 L292 446 Z" fill="#0b0b0c"/>
+    <path d="M418 292 L436 274 L464 302 L446 320 Z" fill="#efe9dc" stroke="#0b0b0c" stroke-width="8"/>
+  </g>
+  <text x="92" y="46" class="heading">เอกสารบนคลาวด์ ใน Doc4Me</text>
+  <text x="92" y="73" class="sub muted">เปิดจาก Google Drive หรือ OneDrive แล้วแก้ไขบนเดสก์ท็อป</text>
+  <rect x="797" y="29" width="139" height="30" rx="15" class="soft"/>
+  <text x="866.5" y="49" text-anchor="middle" class="micro ink" font-weight="700">CLOUD STORAGE</text>
+  <path d="M24 98 H936" class="rule"/>
+
+  <!-- Four steps, with both providers as alternatives in step 02. -->
+  <g>
+    <rect x="24" y="118" width="196" height="184" rx="12" class="card"/>
+    <rect x="36" y="130" width="172" height="30" rx="6" class="soft"/>
+    <text x="46" y="150" class="step ink">01</text>
+    <text x="76" y="150" class="step">เปิดเอกสาร</text>
+    <g transform="translate(87 174)">
+      <rect width="70" height="70" rx="16" class="soft"/>
+      <path d="M15 28 V20 Q15 17 18 17 H32 L38 23 H53 Q56 23 56 26 V47 Q56 51 52 51 H18 Q15 51 15 48 V28 Z" class="line"/>
+      <path d="M15 32 H56 M29 40 H43 M36 34 V46" class="line"/>
+    </g>
+    <text x="122" y="270" text-anchor="middle" class="label">File › Open</text>
+    <text x="122" y="289" text-anchor="middle" class="micro muted">เรียกดูไฟล์หรือวางลิงก์</text>
+  </g>
+  <g>
+    <rect x="248" y="118" width="244" height="184" rx="12" class="card"/>
+    <rect x="260" y="130" width="220" height="30" rx="6" class="soft"/>
+    <text x="270" y="150" class="step ink">02</text>
+    <text x="300" y="150" class="step">เลือกที่เก็บบนคลาวด์</text>
+    <rect x="260" y="172" width="220" height="49" rx="7" class="canvas"/>
+    <rect x="270" y="180" width="33" height="33" rx="7" class="soft"/>
+    <g transform="translate(274 184)" class="line">
+      <path d="M7 5 H18 L24 17 L18 23 H5 L1 16 Z M7 5 L13 17 M24 17 H13 L5 23"/>
+    </g>
+    <text x="315" y="202" class="label">Google Drive</text>
+    <rect x="260" y="228" width="220" height="49" rx="7" class="canvas"/>
+    <rect x="270" y="236" width="33" height="33" rx="7" class="soft"/>
+    <path d="M280 259 H294 A6 6 0 0 0 294 247 A9 9 0 0 0 279 245 A7 7 0 0 0 280 259 Z" class="line"/>
+    <text x="315" y="258" class="label">OneDrive</text>
+    <text x="370" y="291" text-anchor="middle" class="micro muted">ลงชื่อเข้าใช้เมื่อจำเป็น</text>
+  </g>
+  <g>
+    <rect x="520" y="118" width="196" height="184" rx="12" class="card"/>
+    <rect x="532" y="130" width="172" height="30" rx="6" class="soft"/>
+    <text x="542" y="150" class="step ink">03</text>
+    <text x="572" y="150" class="step">แก้ไขเอกสาร</text>
+    <g transform="translate(583 174)">
+      <rect width="70" height="70" rx="16" class="soft"/>
+      <rect x="13" y="12" width="44" height="46" rx="4" class="line"/>
+      <path d="M13 23 H57 M19 18 H25 M30 18 H35 M22 32 H47 M22 39 H47 M22 46 H36" class="line"/>
+      <path d="M39 51 L53 37 L59 43 L45 57 L37 59 Z" class="accent"/>
+      <path d="M37 59 L39 51 L45 57 Z" fill="#242424"/>
+    </g>
+    <text x="618" y="270" text-anchor="middle" class="label">Doc4Me</text>
+    <text x="618" y="289" text-anchor="middle" class="micro muted">ดาวน์โหลดและเปิดแก้ไข</text>
+  </g>
+  <g>
+    <rect x="744" y="118" width="192" height="184" rx="12" class="card"/>
+    <rect x="756" y="130" width="168" height="30" rx="6" class="soft"/>
+    <text x="766" y="150" class="step ink">04</text>
+    <text x="796" y="150" class="step">บันทึกสำเนา</text>
+    <g transform="translate(805 174)">
+      <rect width="70" height="70" rx="16" class="soft"/>
+      <rect x="12" y="12" width="46" height="31" rx="4" class="line"/>
+      <path d="M25 53 H45 M35 43 V53 M26 28 L33 35 L45 22" class="line"/>
+    </g>
+    <text x="840" y="270" text-anchor="middle" class="label">สำเนาในเครื่อง</text>
+    <text x="840" y="289" text-anchor="middle" class="micro muted">ไม่อัปโหลดกลับคลาวด์</text>
+  </g>
+  <path d="M226 210 H242 M236 204 L242 210 L236 216 M498 210 H514 M508 204 L514 210 L508 216 M722 210 H738 M732 204 L738 210 L732 216" class="line"/>
+
+  <!-- Authentication is conditional: public links may not need sign-in. -->
+  <rect x="24" y="318" width="912" height="52" rx="10" class="soft"/>
+  <g transform="translate(40 330)" class="line">
+    <path d="M14 1 L26 6 V14 Q26 23 14 28 Q2 23 2 14 V6 Z M8 14 L12 18 L20 10"/>
+  </g>
+  <text x="80" y="339" class="step ink">การเชื่อมต่อและยืนยันตัวตน</text>
+  <text x="80" y="359" class="detail">ตั้ง OAuth client ID ใน Trust Center · ยืนยันผ่านเบราว์เซอร์ด้วย PKCE เมื่อจำเป็น</text>
 </svg>
