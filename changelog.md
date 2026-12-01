@@ -35,15 +35,13 @@ flowchart LR
 
 - **Google Drive และ OneDrive (เดสก์ท็อป):** จาก File › Open เรียกดูไฟล์หรือวางลิงก์เพื่อเปิดเอกสารที่รองรับใน Doc4Me; การบันทึกเอกสารที่เปิดจากคลาวด์ให้เลือกเก็บสำเนาในเครื่อง
 - **การเชื่อมต่อ:** ต้องเปิดบริการออนไลน์และตั้ง OAuth client ID สาธารณะใน File › Options › Trust Center; ใช้ system browser กับ PKCE, ไม่ใช้ client secret และเก็บ token ไว้ในหน่วยความจำระหว่างใช้งานเท่านั้น
-- **ถอดแม่แบบบัญชีออก:** ลบแม่แบบบัญชีสามชนิดออกจาก File › New, command catalog, ไฟล์ประกอบ และการแปลข้อความ; ไม่นำกลับมาในรุ่นถัดไป
-- **นำ UI ออกจากผลิตภัณฑ์:** เอาแท็บ Contributors และ Models ออกจาก About รวมทั้งปุ่ม คำสั่ง และแบบฟอร์ม Report a problem; จะไม่เพิ่ม UI หรือเส้นทางเหล่านี้กลับมา
 - **การเผยแพร่:** ปรับ `Cargo.lock` ให้ตรงกับ dependency หลังถอด build dependency เพื่อให้ release builds ที่ใช้ `--locked` ทำงานได้
 
 ![แผนภาพการเปิดเอกสารจาก Google Drive หรือ OneDrive แล้วบันทึกสำเนาในเครื่อง](docs/images/cloud-storage.svg)
 
 ## v1.2.0 · ฟีเจอร์ในรุ่นที่เผยแพร่
 
-- **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑและแบบฟอร์มบัญชีสามชนิดใน File › New; แบบฟอร์มบัญชีถูกถอดในซอร์สรุ่นปัจจุบันตามบันทึก [การตัดสินใจ](docs/decisions/exclude-accounting-templates.md). ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
+- **สร้างเอกสาร:** เพิ่มแม่แบบบันทึกข้อความราชการ A4/TH Sarabun New พร้อมตราครุฑใน File › New; ตั้งฟอนต์และขนาดเริ่มต้นของเอกสารเปล่าได้ใน Options › General หรือใช้ Design › Set as Default จากเอกสารปัจจุบัน; เอกสารที่เปิดอยู่และแม่แบบไม่ถูกเปลี่ยนฟอนต์.
 - **จัดวางวัตถุ:** รูปภาพ รูปร่าง และกล่องข้อความนำไปไว้หน้าสุด/หลังสุด หรือขยับทีละชั้นได้. คำสั่ง `arrange.bringToFront`, `arrange.bringInFrontOfText`, `arrange.sendBehindText` และ `arrange.sendToBack` อยู่ใน Layout › Arrange และ Object Pane; บันทึกลำดับใน `.docx`.
 - **พิมพ์และส่งออก:** File › Print มีภาพย่อของทุกหน้าด้านซ้าย ตัวอย่างหน้าขนาดใหญ่กลาง และการตั้งค่าด้านขวา. เลือกช่วงหน้า odd/even จำนวนสำเนา Print Markup เพียงจุดเดียวในแผงการตั้งค่า, Page Setup และ Save a copy as ที่แสดงชนิดไฟล์. การเลือกเครื่องพิมพ์/แนวกระดาษสำหรับงานพิมพ์อยู่ใน dialog ของระบบ.
 - **แก้ไขได้สะดวกขึ้น:** แผงรูปร่างปรากฏขณะแก้กล่องข้อความโดยคง caret ไว้; ดับเบิลคลิกไม้บรรทัดเปิด Page Setup; รายการตัวชี้เมาส์กว้างและเลื่อนได้.
@@ -66,9 +64,9 @@ flowchart LR
 | Commit | เวลา commit (ICT) | รายการ | สถานะ push |
 |---|---|---|---|
 | `380a1b7` | 2026-11-28 12:05:51 | Add a session-only view mode | ยืนยันแล้วบน `origin/main` |
-| `efee91f` | 2026-11-28 12:30:36 | Port remaining Khiankrub navigation and list features | ยืนยันแล้วบน `origin/main` |
-| `ddc07f1` | 2026-11-28 13:12:14 | Port remaining Khiankrub list and page number features | ยืนยันแล้วบน `origin/main` |
-| `093da12` | 2026-11-28 13:30:56 | Port full style editor from Khiankrub | ยืนยันแล้วบน `origin/main` |
+| `efee91f` | 2026-11-28 12:30:36 | Port remaining navigation and list features | ยืนยันแล้วบน `origin/main` |
+| `ddc07f1` | 2026-11-28 13:12:14 | Port remaining list and page number features | ยืนยันแล้วบน `origin/main` |
+| `093da12` | 2026-11-28 13:30:56 | Port full style editor from | ยืนยันแล้วบน `origin/main` |
 | `c8e344e` | 2026-11-28 13:54:31 | Add Undo History to the Quick Access Toolbar | ยืนยันแล้วบน `origin/main` |
 | `d42436e` | 2026-11-28 13:58:17 | Add native Full Screen view command | ยืนยันแล้วบน `origin/main` |
 | `46962fe` | 2026-11-28 14:05:10 | Add document renaming | ยืนยันแล้วบน `origin/main` |
@@ -92,7 +90,7 @@ flowchart LR
 | `d372c42` | 2026-11-28 22:07:04 ICT | เพิ่มแผง Formatting แบบปรับขนาดได้สำหรับ Text, Paragraph, Page และ Design; เปิด/ปิดจาก View และใช้ command เดิม | push 2026-11-28 22:07:23 ICT; `origin/main` ยืนยัน SHA `d372c4264aadda3126193210edbaabbfd033a553` |
 | `b5818c2` | 2026-11-28 22:25:47 ICT | เพิ่ม Table Pane และ Object Pane; แสดงคำสั่งตาม selection และใช้ command handlers เดิม | push 2026-11-28 22:25:53 ICT; `origin/main` ยืนยัน SHA `b5818c296f4f2bba815dfac5fa277ed76ca5dffb` |
 | `97f3a94` | 2026-11-28 22:49:14 ICT | เพิ่มลายไทยบนแถบ, custom pointer, ภาพตัวอย่าง line style และปุ่มรายงานปัญหา | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
-| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
+| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงานฟีเจอร์, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `3c9c407` | 2026-11-29 15:41:25 ICT | รวม Print Markup ไว้ในแผงตั้งค่าพิมพ์จุดเดียว พร้อม test กันการแสดงซ้ำ | push 2026-11-29 15:41:42 ICT; `origin/main` ยืนยัน SHA `3c9c407051af2f3093e565143a20be5bc9a5aab9` |
 | `b317539` | 2026-11-29 15:48:49 ICT | อัปเดต README สำหรับ v1.2.0 พร้อมภาพแกลเลอรีแม่แบบ และปรับ release notes | push 2026-11-29 15:48:51 ICT; `origin/main` ยืนยัน SHA `b3175395b1635edb4e1e7431aa9b185d8ff49a27` |
@@ -1435,7 +1433,7 @@ flowchart LR
 | ความสามารถ | Command ID | คีย์ลัด | รายละเอียด / พารามิเตอร์ | ประเภท |
 |---|---|---|---|---|
 | Filter and Sort | <code>mailings.query</code> | — | <code>{&quot;filter&quot;?: [{&quot;field&quot;: name, &quot;op&quot;: &quot;eq&#124;ne&#124;lt&#124;gt&#124;le&#124;ge&#124;blank&#124;notBlank&#124;contains&#124;notContains&quot;, &quot;value&quot;?: string, &quot;or&quot;?: bool (joined to the rule before by Or; And binds first)}], &quot;sort&quot;?: [{&quot;field&quot;: name, &quot;descending&quot;?: bool}], &quot;clear&quot;?: true} → {&quot;records&quot;, &quot;of&quot;, &quot;query&quot;}: the records the merge uses and their order (numbers compare as numbers, text without regard to case); no parameters returns the query in effect</code> | เปลี่ยนสถานะ |
-| Filter Recipients | <code>mailings.filterRecipients</code> | — | <code>{&quot;rules&quot;?: [{&quot;field&quot;: string, &quot;op&quot;: &quot;equal&#124;notEqual&#124;less&#124;greater&#124;lessOrEqual&#124;greaterOrEqual&#124;blank&#124;notBlank&#124;contains&#124;notContains&quot;, &quot;value&quot;?: string, &quot;join&quot;?: &quot;and&#124;or&quot;}], &quot;sort&quot;?: [{&quot;field&quot;: string, &quot;descending&quot;?: bool}]} (Khiankrub-compatible Filter and Sort command)</code> | เปลี่ยนสถานะ |
+| Filter Recipients | <code>mailings.filterRecipients</code> | — | <code>{&quot;rules&quot;?: [{&quot;field&quot;: string, &quot;op&quot;: &quot;equal&#124;notEqual&#124;less&#124;greater&#124;lessOrEqual&#124;greaterOrEqual&#124;blank&#124;notBlank&#124;contains&#124;notContains&quot;, &quot;value&quot;?: string, &quot;join&quot;?: &quot;and&#124;or&quot;}], &quot;sort&quot;?: [{&quot;field&quot;: string, &quot;descending&quot;?: bool}]} (compatible Filter and Sort command)</code> | เปลี่ยนสถานะ |
 | Manage Fields | <code>mailings.manageFields</code> | — | <code>{&quot;add&quot;?: name, &quot;remove&quot;?: name, &quot;rename&quot;?: {&quot;from&quot;: name, &quot;to&quot;: name}} → {&quot;fields&quot;}: the recipient list&#x27;s fields changed (a new field is blank in every record; a change ends Filter and Sort); none of them opens Edit Recipient List</code> | อ่านข้อมูล / ควบคุม UI |
 | Sort Recipients | <code>mailings.sortRecipients</code> | — | <code>{&quot;sort&quot;?: [{&quot;field&quot;: string, &quot;descending&quot;?: bool}]} &#124; {&quot;field&quot;: string, &quot;descending&quot;?: bool} (keeps the current filter)</code> | เปลี่ยนสถานะ |
 </details>
@@ -2031,7 +2029,7 @@ flowchart LR
 | ความสามารถ | Command ID | คีย์ลัด | รายละเอียด / พารามิเตอร์ | ประเภท |
 |---|---|---|---|---|
 | Border Painter | <code>table.borderPainter</code> | — | <code>{&quot;page&quot;?: n, &quot;x0&quot;?, &quot;y0&quot;?, &quot;x1&quot;?, &quot;y1&quot;?: pt, &quot;style&quot;?, &quot;width&quot;?, &quot;color&quot;?, &quot;kind&quot;?, &quot;scope&quot;?} (coordinates paint a nearby edge or straight stroke; without coordinates applies table.borders)</code> | เปลี่ยนสถานะ |
-| Border Painter | <code>table.paintBorder</code> | — | <code>Khiankrub-compatible ID for table.borderPainter</code> | เปลี่ยนสถานะ |
+| Border Painter | <code>table.paintBorder</code> | — | <code>compatible ID for table.borderPainter</code> | เปลี่ยนสถานะ |
 | Borders | <code>table.borders</code> | — | <code>{&quot;kind&quot;: &quot;all&#124;outside&#124;inside&#124;insideHorizontal&#124;insideVertical&#124;none&#124;top&#124;bottom&#124;left&#124;right&quot;, &quot;style&quot;?: &quot;single&#124;double&#124;dotted&#124;dashed&#124;thick&#124;triple&#124;dotDash&#124;wave&#124;none&quot;, &quot;width&quot;?: pt, &quot;color&quot;?: &quot;RRGGBB&quot;, &quot;scope&quot;?: &quot;selection&#124;table&quot;} (an explicit cell selection is respected; without one the legacy default is the whole table)</code> | เปลี่ยนสถานะ |
 </details>
 
