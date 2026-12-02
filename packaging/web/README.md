@@ -8,6 +8,7 @@ static site in `doc4me-web-<commit>/`:
 | `index.html` | The page. It loads everything through relative URLs. |
 | `doc4me-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
 | `doc4me-web-<hash>_bg.wasm` | The app; size varies with the bundled fonts and build |
+| `oauth-callback.html` | Microsoft OneDrive's static SPA OAuth callback |
 | `_headers`, `.htaccess` | Sample header rules for Netlify/Cloudflare Pages and Apache |
 | Font license text files | Notices for fonts embedded in the WebAssembly app |
 
@@ -15,7 +16,9 @@ The WebAssembly build includes the Thai typefaces under `assets/fonts/thai`. The
 script copies their embedded license notices into the site root, so they are included in both
 the ZIP and the GitHub Pages artifact.
 
-There is no server-side code. Upload the folder's contents anywhere that serves static files.
+There is no server-side code. Upload the folder's contents anywhere that serves static files. The
+web build uses Google Identity Services for Drive and Microsoft Graph with PKCE for OneDrive; set
+up the platform-specific OAuth clients and callback URI described in [cloud-files.md](../../docs/cloud-files.md).
 
 ## GitHub Pages
 

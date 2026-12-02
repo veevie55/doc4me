@@ -162,8 +162,8 @@ pub struct Services {
     /// model): make `req` and answer on the returned channel, waking the UI. The desktop app uses
     /// the system's `curl`, the web app the browser. See [`net`].
     pub fetch: Option<Box<dyn Fn(net::FetchRequest) -> std::sync::mpsc::Receiver<net::FetchAnswer>>>,
-    /// Desktop: browse and open Google Drive or OneDrive documents. OAuth and network access
-    /// remain in the host; this hook answers asynchronously and is absent in the web build.
+    /// Browse and open Google Drive or OneDrive documents. OAuth and network access remain in the
+    /// host (desktop system browser or browser OAuth in the web app); this hook answers asynchronously.
     pub cloud_drive: Option<cloud_drive::CloudDriveHook>,
     /// Desktop: Home › Dictate. Listen to the microphone and recognise speech on the computer
     /// (whisper.cpp), sending events on the returned channel until the stop switch is set; an

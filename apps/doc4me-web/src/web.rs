@@ -14,10 +14,12 @@ use wasm_bindgen::JsCast as _;
 const DOC_EXTS: &[&str] = &["docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "rtf", "txt", "md", "html", "htm", "tex", "json", "xml"];
 const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 const RECIPIENT_EXTS: &[&str] = &["csv", "tsv", "txt", "xlsx", "xlsm", "ods"];
+mod cloud_drive;
 mod fetch;
 mod font_store;
 const CANVAS_ID: &str = "doc4me_canvas";
 const LOADING_ID: &str = "doc4me_loading";
+const CLOUD_SETTINGS_KEY: &str = "doc4me-cloud-settings-v1";
 
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
@@ -61,8 +63,9 @@ pub fn start() {
                         Session::new_blank_in(doc4me_ui_egui::i18n::system_region())
                     };
                     let mut app = WordApp::new(session, services(inbox.clone(), cc.egui_ctx.clone(), dirty, saves.clone()));
+                    let cloud_settings = restore_cloud_settings(&mut app);
                     app.autosave = false;
-                    Ok(Box::new(WebShell { app, inbox }))
+                    Ok(Box::new(WebShell { app, inbox, cloud_settings }))
                 }),
             )
             .await;
@@ -84,6 +87,7 @@ fn query() -> String {
 struct WebShell {
     app: WordApp,
     inbox: Inbox,
+    cloud_settings: String,
 }
 
 impl eframe::App for WebShell {
@@ -104,6 +108,7 @@ impl eframe::App for WebShell {
             });
         }
         self.app.logic(ctx);
+        persist_cloud_settings(&self.app, &mut self.cloud_settings);
     }
 
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -166,6 +171,7 @@ fn services(inbox: Inbox, ctx: egui::Context, dirty: Rc<Cell<bool>>, saves: Asyn
     let open_inbox = inbox.clone();
     let save_ctx = ctx.clone();
     let fetch_ctx = ctx.clone();
+    let cloud_ctx = ctx.clone();
     let async_saves = saves.clone();
     Services {
         open_async: Some(Box::new(move |purpose: &str| {
@@ -200,9 +206,40 @@ fn services(inbox: Inbox, ctx: egui::Context, dirty: Rc<Cell<bool>>, saves: Asyn
         on_dirty: Some(Box::new(move |d| dirty.set(d))),
         animations_enabled: Some(animations_enabled()),
         fetch: Some(fetch::hook(fetch_ctx)),
+        cloud_drive: Some(cloud_drive::hook(&cloud_ctx)),
         store_font: Some(Box::new(font_store::store)),
         forget_font: Some(Box::new(font_store::forget)),
         ..Default::default()
+    }
+}
+
+/// Keep only the public client IDs and online-services preference between browser visits. OAuth
+/// access tokens stay in memory and are deliberately absent from this browser storage record.
+fn restore_cloud_settings(app: &mut WordApp) -> String {
+    let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten()) else { return String::new() };
+    let Ok(Some(saved)) = storage.get_item(CLOUD_SETTINGS_KEY) else { return String::new() };
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(&saved) {
+        app.ui.google_drive_client_id = value.get("googleClientId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
+        app.ui.onedrive_client_id = value.get("onedriveClientId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
+        app.ui.online_services = value.get("onlineServices").and_then(serde_json::Value::as_bool).unwrap_or(true);
+    }
+    saved
+}
+
+fn persist_cloud_settings(app: &WordApp, last_saved: &mut String) {
+    let snapshot = serde_json::json!({
+        "googleClientId": app.ui.google_drive_client_id,
+        "onedriveClientId": app.ui.onedrive_client_id,
+        "onlineServices": app.ui.online_services,
+    })
+    .to_string();
+    if snapshot == *last_saved {
+        return;
+    }
+    if let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+        && storage.set_item(CLOUD_SETTINGS_KEY, &snapshot).is_ok()
+    {
+        *last_saved = snapshot;
     }
 }
 

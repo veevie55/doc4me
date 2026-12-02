@@ -1397,6 +1397,7 @@ dependencies = [
 name = "doc4me-web"
 version = "1.1.4"
 dependencies = [
+ "base64",
  "doc4me-doc",
  "doc4me-engine",
  "doc4me-fonts",
@@ -1407,6 +1408,8 @@ dependencies = [
  "log",
  "rfd",
  "serde_json",
+ "sha2",
+ "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
