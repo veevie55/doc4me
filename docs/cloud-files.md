@@ -20,6 +20,25 @@ Both desktop and web check the provider's file version before overwriting a clou
 downloads and saves are limited to 128 MiB per file. Cloud access requires **Allow Doc4Me to use
 online services** in the Trust Center.
 
+## Configure OAuth for GitHub Pages
+
+GitHub Pages is a static site and uses public OAuth client IDs; it does not need or accept a client
+secret. Register the Google client as a **Web application** and the Microsoft client as a
+**Single-page application (SPA)** using the origins and callback below. Then run **Build Web App on
+GitHub Pages** from `main` and fill in `google_client_id` and `onedrive_client_id`. The workflow
+embeds these IDs only in the Pages artifact. To reuse them on later runs, add repository Actions
+variables named `DOC4ME_WEB_GOOGLE_CLIENT_ID` and `DOC4ME_WEB_ONEDRIVE_CLIENT_ID`; workflow inputs
+override those variables. These IDs are public and appear in the built web app. Never enter client
+secrets.
+
+- Google authorized JavaScript origin: `https://veevie55.github.io`
+- Microsoft SPA redirect URI: `https://veevie55.github.io/doc4me/oauth-callback.html`
+- Required delegated Microsoft Graph scopes: `Files.Read` and `Files.ReadWrite`
+
+The Pages app starts with the configured IDs. A separately built Web App does not receive these
+workflow values; configure its client IDs in **File › Options › Trust Center**. Client IDs already
+saved in that browser can override the Pages defaults.
+
 ## Configure Google Drive for desktop
 
 1. In [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), enable the
@@ -43,8 +62,10 @@ separate **Web application** OAuth client rather than reusing a desktop client.
 3. Add the site's origin under **Authorized JavaScript origins**. For GitHub Pages, enter
    `https://veevie55.github.io` (origins do not include `/doc4me`). For another host, enter its
    HTTPS origin.
-4. Copy the client ID into **File › Options › Trust Center › Google Drive OAuth client ID** in
-   Doc4Me Web. The ID is saved in this browser's preferences; access tokens remain in memory.
+4. For the GitHub Pages app, pass the client ID as `google_client_id` when running the Pages
+   workflow or set the repository variable described above. For a separately built Web App, copy
+   it into **File › Options › Trust Center › Google Drive OAuth client ID**. The ID is public and
+   saved in browser preferences; access tokens remain in memory.
 
 Google prompts for Drive write access when you first save. The consent screen may show an
 unverified-app notice until the OAuth project is published or your account is added as a test user.
@@ -76,9 +97,10 @@ The web app uses Microsoft Graph's authorization-code flow with PKCE. Register i
    `https://veevie55.github.io/doc4me/oauth-callback.html`
    For another static host, register `<site-base>/oauth-callback.html`.
 3. Under **API permissions**, add Microsoft Graph delegated `Files.Read` and `Files.ReadWrite`.
-4. Copy the application (client) ID into **File › Options › Trust Center › OneDrive OAuth client
-   ID** in Doc4Me Web. The ID is saved in this browser's preferences; access tokens remain in
-   memory.
+4. For the GitHub Pages app, pass the application (client) ID as `onedrive_client_id` when running
+   the Pages workflow or set the repository variable described above. For a separately built Web
+   App, copy it into **File › Options › Trust Center › OneDrive OAuth client ID**. The ID is public
+   and saved in browser preferences; access tokens remain in memory.
 5. Allow pop-ups for the site when connecting to OneDrive.
 
 When the app is deployed below a URL prefix, it builds the callback from its own base path. Register

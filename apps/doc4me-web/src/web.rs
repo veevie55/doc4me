@@ -20,6 +20,14 @@ mod font_store;
 const CANVAS_ID: &str = "doc4me_canvas";
 const LOADING_ID: &str = "doc4me_loading";
 const CLOUD_SETTINGS_KEY: &str = "doc4me-cloud-settings-v1";
+const PAGES_GOOGLE_CLIENT_ID: &str = match option_env!("DOC4ME_WEB_GOOGLE_CLIENT_ID") {
+    Some(value) => value,
+    None => "",
+};
+const PAGES_ONEDRIVE_CLIENT_ID: &str = match option_env!("DOC4ME_WEB_ONEDRIVE_CLIENT_ID") {
+    Some(value) => value,
+    None => "",
+};
 
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
@@ -216,11 +224,19 @@ fn services(inbox: Inbox, ctx: egui::Context, dirty: Rc<Cell<bool>>, saves: Asyn
 /// Keep only the public client IDs and online-services preference between browser visits. OAuth
 /// access tokens stay in memory and are deliberately absent from this browser storage record.
 fn restore_cloud_settings(app: &mut WordApp) -> String {
+    // Only the GitHub Pages workflow supplies these build-time defaults; standalone Web App builds
+    // keep both IDs empty and continue to accept IDs from the Trust Center.
+    app.ui.google_drive_client_id = PAGES_GOOGLE_CLIENT_ID.to_string();
+    app.ui.onedrive_client_id = PAGES_ONEDRIVE_CLIENT_ID.to_string();
     let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten()) else { return String::new() };
     let Ok(Some(saved)) = storage.get_item(CLOUD_SETTINGS_KEY) else { return String::new() };
     if let Ok(value) = serde_json::from_str::<serde_json::Value>(&saved) {
-        app.ui.google_drive_client_id = value.get("googleClientId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
-        app.ui.onedrive_client_id = value.get("onedriveClientId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
+        if let Some(client_id) = value.get("googleClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty()) {
+            app.ui.google_drive_client_id = client_id.to_string();
+        }
+        if let Some(client_id) = value.get("onedriveClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty()) {
+            app.ui.onedrive_client_id = client_id.to_string();
+        }
         app.ui.online_services = value.get("onlineServices").and_then(serde_json::Value::as_bool).unwrap_or(true);
     }
     saved

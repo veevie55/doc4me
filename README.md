@@ -16,7 +16,7 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 **[เปิดใช้งาน Doc4Me บนเว็บ](https://veevie55.github.io/doc4me/)** · ไม่ต้องติดตั้งโปรแกรม · Rust + WebAssembly · สถานะ Alpha
 
-![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์: เปิด แก้ไข จัดหน้า ตรวจทาน ส่งออก และบันทึกผ่าน Google Drive/OneDrive](docs/images/doc4me-web-v1.2.1.png)
+![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์ รวม OAuth สำหรับ Google Drive และ OneDrive บน GitHub Pages](docs/images/doc4me-web-v1.2.1.png)
 
 [ซอร์สภาพ SVG](docs/images/doc4me-web-v1.2.1.svg) · [ซอร์ส Web App](apps/doc4me-web/) · [คู่มือเชื่อม Google Drive และ OneDrive](docs/cloud-files.md) · [workflow สำหรับเผยแพร่ GitHub Pages](https://github.com/veevie55/doc4me/actions/workflows/build-web-pages.yml)
 
@@ -40,7 +40,7 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 </details>
 
-**การตั้งค่า cloud:** ลงทะเบียน public OAuth client ID สำหรับ Google Web application และ Microsoft Single-page application พร้อม redirect URI ตาม [คู่มือ](docs/cloud-files.md) แล้วใส่ client ID ใน **File › Options › Trust Center** เว็บจะขอสิทธิ์เมื่อเชื่อมต่อหรือบันทึก; access token เก็บไว้ในหน่วยความจำของหน้าเว็บเท่านั้น ความสามารถขึ้นกับสิทธิ์บัญชี เบราว์เซอร์ และรูปแบบไฟล์
+**การตั้งค่า cloud:** GitHub Pages รับ public OAuth client ID ของ Google และ Microsoft จากช่อง `google_client_id` / `onedrive_client_id` ใน workflow **Build Web App on GitHub Pages** (หรือ repository Actions variables ตาม [คู่มือ](docs/cloud-files.md)) และฝังไว้เฉพาะ Pages build; web build แบบแยกยังตั้ง ID ใน **File › Options › Trust Center** ได้ตามเดิม เว็บจะขอสิทธิ์เมื่อเชื่อมต่อหรือบันทึก และเก็บ access token ในหน่วยความจำของหน้าเว็บเท่านั้น ความสามารถขึ้นกับสิทธิ์บัญชี เบราว์เซอร์ และรูปแบบไฟล์
 
 ## ไฮไลต์ v1.2.1
 

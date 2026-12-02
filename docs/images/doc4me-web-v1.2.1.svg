@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1600" viewBox="0 0 1800 1600" role="img" aria-labelledby="title desc">
   <title id="title">Doc4Me Web v1.2.1 — 12 หมวดฟีเจอร์และความสามารถ</title>
-  <desc id="desc">ภาพรวมแอปเว็บ Doc4Me: เปิดและสร้างเอกสาร จัดรูปแบบภาษาไทย ใช้ฟอนต์ไทย 49 แบบ จัดหน้า ตาราง ภาพ อ้างอิง ตรวจทาน บันทึกและส่งออก เชื่อม Google Drive และ OneDrive ใช้ในเบราว์เซอร์ และข้อกำหนด OAuth</desc>
+  <desc id="desc">ภาพรวม Doc4Me Web 12 หมวด พร้อมเปิด แก้ไข จัดหน้า ตรวจทาน ส่งออก และเชื่อม Google Drive กับ OneDrive ผ่าน public OAuth client IDs ที่กำหนดใน GitHub Pages workflow</desc>
   <defs>
     <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#2B47B5"/>
@@ -78,7 +78,7 @@
     <rect x="216" width="148" height="36" rx="18" class="pill"/>
     <text x="290" y="24" text-anchor="middle" class="tag white">ฟอนต์ไทย 49 แบบ</text>
     <rect x="378" width="248" height="36" rx="18" class="pill"/>
-    <text x="502" y="24" text-anchor="middle" class="tag white">Google Drive · OneDrive</text>
+    <text x="502" y="24" text-anchor="middle" class="tag white">Google Drive · OneDrive · OAuth</text>
   </g>
 
   <g transform="translate(34 311)">
@@ -222,15 +222,15 @@
     <rect width="1736" height="136" rx="19" class="callout"/>
     <rect x="20" y="23" width="86" height="86" rx="19" fill="#FFFFFF"/>
     <use href="#i-cloud" x="38" y="41" width="50" height="50" class="icon"/>
-    <text x="128" y="55" class="note-title ink">เชื่อมบัญชี Google Drive และ OneDrive</text>
-    <text x="128" y="86" class="note-body">ลงทะเบียน public OAuth client ID และ redirect URI สำหรับเว็บก่อนใช้ · ขอสิทธิ์จากผู้ให้บริการเมื่อเชื่อมต่อหรือบันทึก</text>
-    <text x="128" y="113" class="note-body">สิทธิ์และชนิดไฟล์ที่รองรับขึ้นกับผู้ให้บริการ · DOC บันทึกเป็น DOCX ใหม่ · ดู docs/cloud-files.md</text>
+    <text x="128" y="55" class="note-title ink">OAuth บน GitHub Pages: Google Drive และ OneDrive</text>
+    <text x="128" y="86" class="note-body">กำหนด public client ID ใน Pages workflow · ไม่ใช้ client secret · ขอสิทธิ์เมื่อเชื่อมต่อหรือบันทึก</text>
+    <text x="128" y="113" class="note-body">Microsoft redirect: /doc4me/oauth-callback.html · DOC บันทึกเป็น DOCX ใหม่ · token อยู่ในหน่วยความจำ</text>
     <rect x="1438" y="44" width="270" height="48" rx="24" fill="#3B5BDB"/>
     <text x="1573" y="74" text-anchor="middle" class="tag white">DOC4ME WEB · ALPHA</text>
   </g>
 
   <text x="34" y="1480" class="foot muted">* เพิ่มฟอนต์ต้องใช้ IndexedDB เมื่อเบราว์เซอร์อนุญาต · Openverse/แปลภาษาใช้ได้เมื่อเปิดบริการออนไลน์และมีอินเทอร์เน็ต</text>
-  <text x="34" y="1511" class="foot muted">การใช้งาน cloud ต้องมีสิทธิ์บัญชีและตั้งค่า OAuth · ความสามารถขึ้นกับเบราว์เซอร์และรูปแบบเอกสาร</text>
+  <text x="34" y="1511" class="foot muted">การใช้งาน cloud ต้องมีสิทธิ์บัญชีและตั้ง public client ID ใน Pages workflow · ความสามารถขึ้นกับเบราว์เซอร์และรูปแบบเอกสาร</text>
   <text x="34" y="1561" class="micro ink">veevie55/doc4me</text>
   <text x="1766" y="1561" text-anchor="end" class="micro muted">WEB APP 1.2.1  ·  12 หมวด  ·  GitHub Pages</text>
 </svg>
