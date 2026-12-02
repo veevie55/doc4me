@@ -683,6 +683,11 @@ fn google_native_doc_update_request(token: &str, target: &CloudFile, bytes: &[u8
 }
 
 fn google_create_docx(token: &str, source: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {
+    let created = post_json(google_create_docx_request(token, source, name, bytes)?)?;
+    google_file_from_metadata(&created, source)
+}
+
+fn google_create_docx_request(token: &str, source: &CloudFile, name: &str, bytes: &[u8]) -> Result<FetchRequest, String> {
     let name = safe_docx_name(name)?;
     let boundary = format!("doc4me-{}", random_url_token(18)?);
     let metadata = serde_json::json!({"name": name, "mimeType": GOOGLE_DOCX, "parents": source.parent_id.iter().collect::<Vec<_>>()});
@@ -692,8 +697,7 @@ fn google_create_docx(token: &str, source: &CloudFile, name: &str, bytes: &[u8])
     req.method = HttpMethod::Post;
     req.body = Some((format!("multipart/related; boundary={boundary}"), body));
     req.headers.push(("Authorization".into(), format!("Bearer {token}")));
-    let created = post_json(req)?;
-    google_file_from_metadata(&created, source)
+    Ok(req)
 }
 
 fn google_multipart_body(boundary: &str, metadata: &Value, media_type: &str, bytes: &[u8]) -> Vec<u8> {
@@ -859,6 +863,12 @@ fn onedrive_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) ->
     {
         return Err("This OneDrive file changed after it was opened. Reopen it before saving to avoid overwriting newer edits.".into());
     }
+    let req = onedrive_upload_request(token, &current, name, bytes)?;
+    let saved = post_json(req)?;
+    onedrive_file_from_metadata(&saved, &current)
+}
+
+fn onedrive_upload_request(token: &str, current: &CloudFile, name: &str, bytes: &[u8]) -> Result<FetchRequest, String> {
     let legacy_doc = std::path::Path::new(&current.remote_name).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("doc"));
     let url = if legacy_doc {
         let parent = current.parent_id.as_deref().ok_or("OneDrive didn't return the source folder for this .doc file.")?;
@@ -885,8 +895,7 @@ fn onedrive_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) ->
     if !legacy_doc && let Some(e_tag) = &current.e_tag {
         req.headers.push(("If-Match".into(), e_tag.clone()));
     }
-    let saved = post_json(req)?;
-    onedrive_file_from_metadata(&saved, &current)
+    Ok(req)
 }
 
 /// Microsoft Graph's temporary download URL avoids forwarding the OAuth bearer token through its
@@ -975,6 +984,71 @@ mod tests {
         assert!(body.contains(&format!("Content-Type: {GOOGLE_DOCX}")));
         assert!(body.contains("docx-bytes"));
         assert!(body.ends_with(&format!("--{boundary}--")));
+    }
+
+    #[test]
+    fn legacy_google_doc_save_creates_a_docx_in_the_same_folder() {
+        let source = CloudFile {
+            provider: CloudProvider::GoogleDrive,
+            id: "legacy-id".into(),
+            name: "Report.doc".into(),
+            remote_name: "Report.doc".into(),
+            mime_type: Some("application/msword".into()),
+            parent_id: Some("folder-id".into()),
+            drive_id: None,
+            e_tag: None,
+            version: Some("4".into()),
+            resource_key: None,
+            share_url: None,
+        };
+        let request = google_create_docx_request("test-token", &source, "Report.docx", b"docx-bytes").unwrap();
+        assert_eq!(request.method, HttpMethod::Post);
+        assert!(request.url.contains("/files?uploadType=multipart"));
+        assert!(request.url.contains("supportsAllDrives=true"));
+        let (content_type, body) = request.body.unwrap();
+        assert!(content_type.starts_with("multipart/related; boundary=doc4me-"));
+        let boundary = content_type.split("boundary=").nth(1).unwrap();
+        let body = String::from_utf8(body).unwrap();
+        assert!(body.contains("\"name\":\"Report.docx\""));
+        assert!(body.contains(&format!("\"mimeType\":\"{GOOGLE_DOCX}\"")));
+        assert!(body.contains("\"parents\":[\"folder-id\"]"));
+        assert!(body.contains("docx-bytes"));
+        assert!(body.ends_with(&format!("--{boundary}--")));
+    }
+
+    #[test]
+    fn onedrive_docx_saves_in_place_and_legacy_doc_saves_as_a_sibling() {
+        let docx = CloudFile {
+            provider: CloudProvider::OneDrive,
+            id: "docx-id".into(),
+            name: "Report.docx".into(),
+            remote_name: "Report.docx".into(),
+            mime_type: Some(GOOGLE_DOCX.into()),
+            parent_id: Some("folder-id".into()),
+            drive_id: Some("drive-id".into()),
+            e_tag: Some("etag-1".into()),
+            version: None,
+            resource_key: None,
+            share_url: None,
+        };
+        let request = onedrive_upload_request("test-token", &docx, "Report.docx", b"docx-bytes").unwrap();
+        assert_eq!(request.method, HttpMethod::Put);
+        assert!(request.url.ends_with("/drives/drive-id/items/docx-id/content"));
+        assert!(request.headers.contains(&("If-Match".into(), "etag-1".into())));
+        assert_eq!(request.body, Some((GOOGLE_DOCX.into(), b"docx-bytes".to_vec())));
+
+        let legacy_doc = CloudFile {
+            id: "doc-id".into(),
+            name: "Old Report.doc".into(),
+            remote_name: "Old Report.doc".into(),
+            e_tag: Some("etag-2".into()),
+            ..docx
+        };
+        let request = onedrive_upload_request("test-token", &legacy_doc, "Old Report.docx", b"docx-bytes").unwrap();
+        assert_eq!(request.method, HttpMethod::Put);
+        assert!(request.url.contains("/drives/drive-id/items/folder-id:/Old%20Report.docx:/content?@microsoft.graph.conflictBehavior=fail"));
+        assert!(!request.headers.iter().any(|(name, _)| name == "If-Match"));
+        assert_eq!(request.body, Some((GOOGLE_DOCX.into(), b"docx-bytes".to_vec())));
     }
 }
 

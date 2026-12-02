@@ -10,10 +10,10 @@ the account's root folder. Use a share link for files in another folder or a sha
 
 ## Save changes
 
-Save writes `.docx` files back to the same file in Google Drive or OneDrive. Google Docs open as
-`.docx` in Doc4Me, then Save converts the uploaded Word document back into the same native Google
-Doc. A legacy `.doc` can be opened and edited, but Save creates a `.docx` copy in the same folder
-on either provider and leaves the `.doc` original untouched.
+OneDrive `.docx` files save back to the same file. Google Drive represents Google Docs as native
+documents; Doc4Me exports one to `.docx` for opening and editing, then Save converts it back into
+that same native Google Doc. A legacy `.doc` can be opened and edited, but Save creates a `.docx`
+copy in the same folder on either provider and leaves the `.doc` original untouched.
 
 ## Configure Google Drive
 
