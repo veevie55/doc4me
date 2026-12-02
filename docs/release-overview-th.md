@@ -5,7 +5,7 @@
 
 อ้างอิงซอร์สที่ใช้ build รุ่นนี้: [`90ad7f5a`](https://github.com/veevie55/doc4me/commit/90ad7f5a587101e388b18f5250dad161e9abff0e) ภาพประกอบเป็นเอกสารสรุป ไม่ใช่ผลรับรองความเข้ากันได้ทุกฟีเจอร์หรือทุกแพลตฟอร์ม
 
-![Doc4Me — 12 หมวดความสามารถ](https://raw.githubusercontent.com/veevie55/doc4me/__DOCS_REF__/docs/images/doc4me-features.png)
+![Doc4Me — 12 หมวดความสามารถ](https://raw.githubusercontent.com/veevie55/doc4me/3817a64a93b4f6845d2ecbc5e8a63e71ef83589f/docs/images/doc4me-features.png)
 
 | หมวด | ความสามารถ |
 |---|---|
@@ -24,7 +24,7 @@
 
 ## การทำงานและคลาวด์
 
-![Doc4Me workflow](https://raw.githubusercontent.com/veevie55/doc4me/__DOCS_REF__/docs/images/workflow-th.png)
+![Doc4Me workflow](https://raw.githubusercontent.com/veevie55/doc4me/3817a64a93b4f6845d2ecbc5e8a63e71ef83589f/docs/images/workflow-th.png)
 
 - Google Docs บันทึกกลับเอกสาร native เดิม และ DOCX บันทึกทับเมื่อมีสิทธิ์; DOC สร้าง DOCX ใหม่โดยไม่ทำลายต้นฉบับ
 - รุ่นนี้ถอดแม่แบบบัญชีสามแบบ รวมถึงแท็บ Contributors/Models และปุ่มรายงานปัญหาออกแล้ว
@@ -32,7 +32,7 @@
 
 ## เริ่มใช้งาน
 
-[ดาวน์โหลดไฟล์ด้านล่าง](https://github.com/veevie55/doc4me/releases/tag/v1.2.1) · [คู่มือและภาพหน้าจอ](https://github.com/veevie55/doc4me/blob/__DOCS_REF__/README.md) · [Web App](https://veevie55.github.io/doc4me/)
+[ดาวน์โหลดไฟล์ด้านล่าง](https://github.com/veevie55/doc4me/releases/tag/v1.2.1) · [คู่มือและภาพหน้าจอ](https://github.com/veevie55/doc4me/blob/3817a64a93b4f6845d2ecbc5e8a63e71ef83589f/README.md) · [Web App](https://veevie55.github.io/doc4me/)
 
 ไฟล์ที่เผยแพร่ในรุ่นนี้: Linux x86_64 (AppImage/DEB/RPM/tar.gz) และ Windows x86 (MSI/portable ZIP) ตรวจ SHA-256 จาก `SHA256SUMS.txt` และ commit จาก `SOURCE_COMMIT.txt` ก่อนติดตั้ง
 
