@@ -27,7 +27,7 @@ secret. Register the Google client as a **Web application** and the Microsoft cl
 **Single-page application (SPA)** using the origins and callback below. Then run **Build Web App on
 GitHub Pages** from `main` and fill in `google_client_id` and `onedrive_client_id`. The workflow
 embeds these IDs only in the Pages artifact. To reuse them on later runs, add repository Actions
-variables named `DOC4ME_WEB_GOOGLE_CLIENT_ID` and `DOC4ME_WEB_ONEDRIVE_CLIENT_ID`; workflow inputs
+variables named `DOC4ME_GOOGLE_DRIVE_CLIENT_ID` and `DOC4ME_ONEDRIVE_CLIENT_ID`; workflow inputs
 override those variables. These IDs are public and appear in the built web app. Never enter client
 secrets.
 
