@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 
-use doc4me_ui_egui::net::{FetchAnswer, FetchRequest};
+use doc4me_ui_egui::net::{FetchAnswer, FetchRequest, HttpMethod};
 
 /// The `Services::fetch` hook.
 pub type Hook = Box<dyn Fn(FetchRequest) -> mpsc::Receiver<FetchAnswer>>;
@@ -133,6 +133,11 @@ fn curl_config(req: &FetchRequest) -> Result<CurlConfig, String> {
         let content_type = content_type.replace(['\r', '\n'], "");
         config.push_str(&format!("header = {}\n", curl_quoted(&format!("Content-Type: {content_type}"))));
         config.push_str("data-binary = \"@-\"\n");
+    }
+    match req.method {
+        HttpMethod::Get | HttpMethod::Post => {}
+        HttpMethod::Put => config.push_str("request = \"PUT\"\n"),
+        HttpMethod::Patch => config.push_str("request = \"PATCH\"\n"),
     }
     for (name, value) in &req.headers {
         config.push_str(&format!("header = {}\n", curl_quoted(&format!("{name}: {value}"))));

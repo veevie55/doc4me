@@ -16,9 +16,10 @@ the account's root folder. Use a share link for files in another folder or a sha
 3. Copy the **client ID** into **File › Options › Trust Center › Google Drive OAuth client ID**.
 4. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
-Doc4Me requests the read-only `drive.readonly` scope, uses PKCE with Google's desktop loopback
-redirect, and does not need the generated client secret. The first connection may show Google's
-unverified-app warning until the OAuth app is published or your account is added as a test user.
+Doc4Me requests `drive.readonly` to open files. The first time you save, it asks for the broader
+`drive` permission needed to write files. It uses PKCE with Google's desktop loopback redirect and
+does not need the generated client secret. The first connection may show Google's unverified-app
+warning until the OAuth app is published or your account is added as a test user.
 
 ## Configure OneDrive
 
@@ -27,19 +28,21 @@ unverified-app warning until the OAuth app is published or your account is added
 2. Under **Authentication**, add the **Mobile and desktop applications** platform, register
    `http://localhost`, and enable **Allow public client flows**.
 3. Add the client ID under **File › Options › Trust Center › OneDrive OAuth client ID**.
-4. In **API permissions**, add Microsoft Graph delegated `Files.Read`. Opening a shared link also
-   needs delegated `Files.ReadWrite`, which Microsoft requires for the Graph shared-item API.
+4. In **API permissions**, add Microsoft Graph delegated `Files.Read` and `Files.ReadWrite`.
 5. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
-Doc4Me uses PKCE and the system browser. It calls OneDrive only to list, read, and download files;
-it does not upload changes. A cloud document is opened as a downloaded copy, and **Save** asks for
-a local path. OAuth access and refresh tokens stay in process memory and briefly appear in a
-private temporary curl config during each request; Doc4Me removes that config when the request
-ends. Tokens aren't saved in preferences and are discarded when you quit Doc4Me; reconnect after
+Doc4Me uses PKCE and the system browser. It lists, downloads, and saves `.docx` files in place.
+Saving a legacy `.doc` creates a `.docx` copy in the same folder and leaves the original untouched.
+Google Docs are opened as `.docx`; saving creates a `.docx` copy beside the native Google Doc,
+because Google Drive's file upload endpoint cannot replace native Google Workspace document
+content. OAuth access and refresh tokens stay in process memory and briefly appear in a private
+temporary curl config during each request; Doc4Me removes that config when the request ends.
+Tokens aren't saved in preferences and are discarded when you quit Doc4Me; reconnect after
 restarting the app.
 
 ## Supported files
 
 The picker shows the document formats Doc4Me can open. Google Docs are exported to `.docx` before
-opening. Google Sheets and Slides are not opened as documents. Cloud downloads are limited to 128
-MiB per file.
+opening. Google Sheets and Slides are not opened as documents. Cloud downloads and saves are
+limited to 128 MiB per file. OneDrive checks that the file has not changed before overwriting it;
+Google Drive checks the file version before saving.

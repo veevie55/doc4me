@@ -567,6 +567,11 @@ pub struct WordApp {
     pub zotero: zotero::ZoteroLink,
     /// File › Open: cloud provider links and the current asynchronous Drive request.
     pub(crate) cloud_drive: cloud_drive::State,
+    /// The selected remote item for the document currently open in the editor.
+    cloud_target: Option<cloud_drive::CloudFile>,
+    /// Remote save waiting for Google Drive or OneDrive to finish.
+    cloud_save: Option<CloudSaveInFlight>,
+    next_cloud_save_ticket: u64,
     /// The egui context, once the first frame has run (background work wakes the UI with it).
     pub(crate) ctx: Option<egui::Context>,
     /// Read Aloud: the start of the sentence the caret was last moved to, and the last error shown.
@@ -626,6 +631,13 @@ struct AwaitingSave {
     params: Value,
     document: u64,
     rev: u64,
+}
+
+struct CloudSaveInFlight {
+    ticket: u64,
+    document: u64,
+    revision: u64,
+    name: String,
 }
 
 impl SaveChoice {
@@ -718,6 +730,9 @@ impl WordApp {
             outline_prev_tab: None,
             zotero: zotero::ZoteroLink::default(),
             cloud_drive: cloud_drive::State::default(),
+            cloud_target: None,
+            cloud_save: None,
+            next_cloud_save_ticket: 1,
             ctx: None,
             read_aloud_at: None,
             read_aloud_error: None,
@@ -927,6 +942,9 @@ impl WordApp {
             }
             return r;
         }
+        if id == "file.save" && params.get("path").is_none() && self.cloud_target.as_ref().and_then(Self::cloud_save_name).is_some() {
+            return self.save_cloud_document(&params);
+        }
         // Web: saving and exporting become downloads.
         if self.services.download.is_some() && matches!(id, "file.save" | "file.saveAs" | "file.exportPdf" | "file.exportPng" | "file.exportJpeg") {
             let name = params.get("path").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| self.default_save_name());
@@ -990,6 +1008,7 @@ impl WordApp {
         // When the document has been replaced (not when Open only showed its picker), a pending
         // "Save changes?" and AutoSave's go-ahead were both about the old one.
         if self.session.document_id() != document {
+            self.cloud_target = None;
             self.autosave_path = None;
             if matches!(self.dialog, Some(dialogs::Dialog::SaveChanges { .. })) {
                 self.dialog = None;
@@ -1003,6 +1022,7 @@ impl WordApp {
             && v.get("path").and_then(Value::as_str).map(std::path::Path::new) == self.session.path.as_deref()
         {
             self.autosave_path = self.session.path.clone();
+            self.cloud_target = None;
         }
         // A rename keeps the document and its AutoSave target; Recent keeps only the new path.
         if r.is_ok()
@@ -1081,7 +1101,7 @@ impl WordApp {
             }
             // A new document: ask where through Save As; the command runs once that has saved,
             // which with the desktop's non-blocking dialog is on a later frame (#94).
-            SaveChoice::Save if self.session.path.is_none() && self.services.download.is_none() => {
+            SaveChoice::Save if self.session.path.is_none() && self.services.download.is_none() && self.cloud_target.is_none() => {
                 return match self.save_as(file_dialogs::AfterSave::Continue { then, params, document }) {
                     file_dialogs::Asked::Done(r) => r,
                     file_dialogs::Asked::Pending => Ok(json!({"pending": "saveAs"})),
@@ -1128,6 +1148,9 @@ impl WordApp {
     /// the command is cancelled and the document stays.
     fn save_for_prompt(&mut self) -> Result<PromptSave, String> {
         let v = self.execute("file.save", json!({}))?;
+        if let Some(ticket) = v.get("pendingSave").and_then(Value::as_u64) {
+            return Ok(PromptSave::Later(ticket));
+        }
         let saved = v.get("saved").and_then(Value::as_bool) == Some(true) || v.get("downloaded").is_some();
         if !self.safely_saved(saved) {
             return Ok(PromptSave::NotSaved);
@@ -1844,6 +1867,49 @@ impl WordApp {
         self.cloud_drive.start(self.services.cloud_drive.as_ref(), request);
     }
 
+    fn cloud_save_name(file: &cloud_drive::CloudFile) -> Option<String> {
+        let extension = std::path::Path::new(&file.remote_name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        let google_doc = file.provider == cloud_drive::CloudProvider::GoogleDrive
+            && (file.mime_type.as_deref() == Some("application/vnd.google-apps.document") || file.name.to_ascii_lowercase().ends_with(".docx"));
+        if google_doc {
+            return Some(if file.name.to_ascii_lowercase().ends_with(".docx") { file.name.clone() } else { format!("{}.docx", file.remote_name) });
+        }
+        match extension.as_str() {
+            "docx" => Some(file.remote_name.clone()),
+            "doc" => {
+                let stem = std::path::Path::new(&file.remote_name).file_stem()?.to_string_lossy();
+                Some(format!("{stem}.docx"))
+            }
+            _ => None,
+        }
+    }
+
+    fn save_cloud_document(&mut self, params: &Value) -> Result<Value, String> {
+        if self.cloud_save.is_some() || self.cloud_drive.pending.is_some() {
+            return Err("A cloud file operation is already in progress.".into());
+        }
+        if params.get("password").is_some_and(|p| !p.is_null()) || self.session.password.is_some() {
+            return Err("Save a password-protected copy to your computer; cloud overwrite doesn't support document passwords.".into());
+        }
+        let target = self.cloud_target.clone().ok_or("There is no cloud document to save.")?;
+        let Some(name) = Self::cloud_save_name(&target) else {
+            return Err("Save this cloud file as a Word document (.docx) on your computer.".into());
+        };
+        self.session.stamp_save();
+        let options = doc4me_engine::cmd::file::export_options(&self.session, params);
+        let bytes = doc4me_engine::io::save_bytes_with(&name, &self.session.doc_to_save(), None, &options)?;
+        let ticket = self.next_cloud_save_ticket;
+        self.next_cloud_save_ticket = self.next_cloud_save_ticket.wrapping_add(1).max(1);
+        self.cloud_save = Some(CloudSaveInFlight { ticket, document: self.session.document_id(), revision: self.session.rev(), name: name.clone() });
+        self.request_cloud_drive(cloud_drive::CloudDriveAction::Save { file: target, name: name.clone(), bytes });
+        if self.cloud_drive.pending.is_none() {
+            self.cloud_save = None;
+            return Err(self.cloud_drive.error.clone().unwrap_or_else(|| "Cloud saving is unavailable.".into()));
+        }
+        self.status(i18n::fmt(tl!("Saving {name} to cloud storage…"), &[("name", &name)]));
+        Ok(json!({"pendingSave": ticket, "name": name}))
+    }
+
     fn poll_cloud_drive(&mut self) {
         let Some(answer) = self.cloud_drive.poll() else { return };
         match answer {
@@ -1852,17 +1918,86 @@ impl WordApp {
                 self.cloud_drive.files = files;
                 self.cloud_drive.error = None;
             }
-            Ok(cloud_drive::CloudDriveResponse::Document { name, bytes }) => {
+            Ok(cloud_drive::CloudDriveResponse::Document { name, bytes, target }) => {
                 let params = json!({
                     "path": name,
                     "data": doc4me_engine::cmd::insert::base64_encode(&bytes),
                     "remote": true,
                 });
-                if let Err(error) = self.run("file.open", params) {
-                    self.cloud_drive.error = Some(error);
+                match self.run("file.open", params) {
+                    Ok(_) => self.cloud_target = target,
+                    Err(error) => self.cloud_drive.error = Some(error),
                 }
             }
+            Ok(cloud_drive::CloudDriveResponse::Saved { target }) => self.settle_cloud_save(Ok(target)),
+            Err(error) if self.cloud_save.is_some() => self.settle_cloud_save(Err(error)),
             Err(error) => self.cloud_drive.error = Some(error),
+        }
+    }
+
+    fn settle_cloud_save(&mut self, result: Result<cloud_drive::CloudFile, String>) {
+        let Some(save) = self.cloud_save.take() else {
+            self.cloud_drive.error = Some("Cloud save response didn't match a pending save.".into());
+            return;
+        };
+        let same_document = save.document == self.session.document_id();
+        let current_revision = self.session.rev();
+        match &result {
+            Ok(target) => {
+                if same_document {
+                    self.cloud_target = Some(target.clone());
+                    if target.remote_name.to_ascii_lowercase().ends_with(".docx") {
+                        self.session.file_name = std::path::Path::new(&target.remote_name).file_stem().map(|s| s.to_string_lossy().into_owned());
+                    }
+                    if current_revision == save.revision {
+                        self.session.dirty = false;
+                    }
+                }
+                self.cloud_drive.error = None;
+            }
+            Err(error) => {
+                self.cloud_drive.error = Some(error.clone());
+                self.session.dirty = true;
+            }
+        }
+
+        let wait = self.awaiting_save.take_if(|pending| pending.ticket == save.ticket);
+        if let Some(wait) = wait {
+            if wait.document != self.session.document_id() {
+                return;
+            }
+            match result {
+                Ok(_) if current_revision == save.revision && wait.rev == save.revision && !self.session.dirty => {
+                    if let Err(error) = self.execute_user(&wait.then, wait.params) {
+                        self.status(error);
+                    }
+                }
+                Ok(_) => {
+                    let message = "The document changed while it was being saved. Save it again before continuing.";
+                    self.prompt_again(message.into(), wait.then, wait.params, wait.document);
+                }
+                Err(error) => {
+                    self.save_failed(&error, wait.then, wait.params, wait.document);
+                }
+            }
+            return;
+        }
+
+        match result {
+            Ok(target) if same_document && current_revision == save.revision => {
+                let provider = match target.provider {
+                    cloud_drive::CloudProvider::GoogleDrive => "Google Drive",
+                    cloud_drive::CloudProvider::OneDrive => "OneDrive",
+                };
+                let name = target.remote_name;
+                self.status(i18n::fmt(tl!("Saved {name} to {provider}."), &[("name", &name), ("provider", provider)]));
+            }
+            Ok(_) if same_document => self.status(tl!("The cloud copy was saved; newer local edits still need saving.")),
+            Ok(_) => log::info!("saved a cloud document that is no longer open: {}", save.name),
+            Err(error) => {
+                let message = i18n::fmt(tl!("Couldn't save {name} to cloud storage: {error}"), &[("name", &save.name), ("error", &error)]);
+                self.status(message);
+            }
         }
     }
 

@@ -13,8 +13,22 @@ pub enum CloudProvider {
 pub struct CloudFile {
     pub provider: CloudProvider,
     pub id: String,
+    /// Name used by Doc4Me's file parser. Native Google Docs use a `.docx` suffix here.
     pub name: String,
+    /// Actual name stored by the provider, without Doc4Me's synthetic Google Docs suffix.
+    pub remote_name: String,
     pub mime_type: Option<String>,
+    pub parent_id: Option<String>,
+    /// Microsoft Graph drive containing the item, including items shared from another drive.
+    pub drive_id: Option<String>,
+    /// Microsoft Graph entity tag; prevents overwriting an externally changed file.
+    pub e_tag: Option<String>,
+    /// Google Drive version number, checked before uploading a replacement.
+    pub version: Option<String>,
+    /// Google Drive resource key from a restricted shared link.
+    pub resource_key: Option<String>,
+    /// Present for a link-opened OneDrive file; kept in memory only.
+    pub share_url: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -22,6 +36,7 @@ pub enum CloudDriveAction {
     List(CloudProvider),
     Download(CloudFile),
     OpenLink(String),
+    Save { file: CloudFile, name: String, bytes: Vec<u8> },
 }
 
 pub struct CloudDriveRequest {
@@ -32,7 +47,8 @@ pub struct CloudDriveRequest {
 
 pub enum CloudDriveResponse {
     Files { provider: CloudProvider, files: Vec<CloudFile> },
-    Document { name: String, bytes: Vec<u8> },
+    Document { name: String, bytes: Vec<u8>, target: Option<CloudFile> },
+    Saved { target: CloudFile },
 }
 
 pub type CloudDriveAnswer = Result<CloudDriveResponse, String>;
@@ -60,6 +76,7 @@ impl State {
                 self.files.clear();
             }
             CloudDriveAction::Download(_) => {}
+            CloudDriveAction::Save { .. } => {}
         }
         self.pending = hook.map(|run| run(request));
         if self.pending.is_none() {

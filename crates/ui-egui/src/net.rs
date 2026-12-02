@@ -13,7 +13,9 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 pub struct FetchRequest {
     /// An `https` address.
     pub url: String,
-    /// POST this body with this content type; without it, GET.
+    /// HTTP method. A body with `Get` is sent as `Post`.
+    pub method: HttpMethod,
+    /// Request body and content type.
     pub body: Option<(String, Vec<u8>)>,
     /// Additional HTTP headers. The desktop host keeps these out of the curl command line because
     /// OAuth bearer tokens must not be visible in process listings.
@@ -27,10 +29,18 @@ pub struct FetchRequest {
     pub progress: Option<Arc<AtomicU64>>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HttpMethod {
+    Get,
+    Post,
+    Put,
+    Patch,
+}
+
 impl FetchRequest {
     /// GET `url`, at most `max_bytes`.
     pub fn get(url: impl Into<String>, max_bytes: u64) -> FetchRequest {
-        FetchRequest { url: url.into(), body: None, headers: Vec::new(), max_bytes, to_file: None, progress: None }
+        FetchRequest { url: url.into(), method: HttpMethod::Get, body: None, headers: Vec::new(), max_bytes, to_file: None, progress: None }
     }
 }
 

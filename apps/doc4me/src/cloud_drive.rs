@@ -11,7 +11,7 @@ use base64::Engine;
 use doc4me_ui_egui::cloud_drive::{
     CloudDriveAction, CloudDriveAnswer, CloudDriveHook, CloudDriveRequest, CloudDriveResponse, CloudFile, CloudProvider,
 };
-use doc4me_ui_egui::net::FetchRequest;
+use doc4me_ui_egui::net::{FetchRequest, HttpMethod};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use url::Url;
@@ -28,7 +28,7 @@ struct OAuthToken {
     expires_at: Instant,
     client_id: String,
     scope: String,
-    share_links: bool,
+    write_access: bool,
 }
 
 #[derive(Default)]
@@ -70,29 +70,42 @@ impl Manager {
                 let provider = file.provider;
                 let client_id = client_id(provider, &request)?;
                 let token = self.access_token(provider, client_id, false)?;
-                let (name, bytes) = match provider {
-                    CloudProvider::GoogleDrive => google_download(&token, &file.id, file.mime_type.as_deref(), Some(&file.name), None)?,
-                    CloudProvider::OneDrive => onedrive_download_item(&token, &file.id, &file.name)?,
+                let (name, bytes, target) = match provider {
+                    CloudProvider::GoogleDrive => {
+                        let (name, bytes) = google_download(&token, &file.id, file.mime_type.as_deref(), Some(&file.name), None)?;
+                        (name, bytes, file.clone())
+                    }
+                    CloudProvider::OneDrive => onedrive_download_item(&token, file)?,
                 };
-                Ok(CloudDriveResponse::Document { name, bytes })
+                Ok(CloudDriveResponse::Document { name, bytes, target: Some(target) })
             }
             CloudDriveAction::OpenLink(link) => open_link(self, &request, link),
+            CloudDriveAction::Save { file, name, bytes } => {
+                let provider = file.provider;
+                let client_id = client_id(provider, &request)?;
+                let token = self.access_token(provider, client_id, true)?;
+                let target = match provider {
+                    CloudProvider::GoogleDrive => google_upload(&token, file, name, bytes)?,
+                    CloudProvider::OneDrive => onedrive_upload(&token, file, name, bytes)?,
+                };
+                Ok(CloudDriveResponse::Saved { target })
+            }
         }
     }
 
-    fn access_token(&self, provider: CloudProvider, client_id: &str, share_links: bool) -> Result<String, String> {
+    fn access_token(&self, provider: CloudProvider, client_id: &str, write_access: bool) -> Result<String, String> {
         let client_id = validate_client_id(provider, client_id)?;
         let refresh = {
             let tokens = self.tokens.lock().map_err(|_| "OAuth token storage is unavailable".to_string())?;
             if let Some(token) = tokens.get(&provider)
                 && token.client_id == client_id
-                && (!share_links || token.share_links)
+                && (!write_access || token.write_access)
                 && token.expires_at > Instant::now() + Duration::from_secs(30)
             {
                 return Ok(token.access_token.clone());
             }
             tokens.get(&provider).and_then(|token| {
-                (token.client_id == client_id && (!share_links || token.share_links))
+                (token.client_id == client_id && (!write_access || token.write_access))
                     .then(|| token.refresh_token.clone().map(|refresh| (refresh, token.scope.clone())))
                     .flatten()
             })
@@ -106,7 +119,7 @@ impl Manager {
             return Ok(access);
         }
 
-        let token = authorize(provider, &client_id, share_links)?;
+        let token = authorize(provider, &client_id, write_access)?;
         let access = token.access_token.clone();
         self.tokens.lock().map_err(|_| "OAuth token storage is unavailable".to_string())?.insert(provider, token);
         Ok(access)
@@ -135,14 +148,15 @@ fn validate_client_id(provider: CloudProvider, client_id: &str) -> Result<String
     Ok(client_id.to_string())
 }
 
-fn authorize(provider: CloudProvider, client_id: &str, share_links: bool) -> Result<OAuthToken, String> {
+fn authorize(provider: CloudProvider, client_id: &str, write_access: bool) -> Result<OAuthToken, String> {
     let (listener4, listener6, redirect_uri) = loopback(provider)?;
     let verifier = random_url_token(32)?;
     let state = random_url_token(32)?;
     let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
     let scope = match provider {
+        CloudProvider::GoogleDrive if write_access => "https://www.googleapis.com/auth/drive".to_string(),
         CloudProvider::GoogleDrive => "https://www.googleapis.com/auth/drive.readonly".to_string(),
-        CloudProvider::OneDrive if share_links => "openid profile offline_access https://graph.microsoft.com/Files.ReadWrite".to_string(),
+        CloudProvider::OneDrive if write_access => "openid profile offline_access https://graph.microsoft.com/Files.ReadWrite".to_string(),
         CloudProvider::OneDrive => "openid profile offline_access https://graph.microsoft.com/Files.Read".to_string(),
     };
     let mut auth = Url::parse(match provider {
@@ -171,7 +185,7 @@ fn authorize(provider: CloudProvider, client_id: &str, share_links: bool) -> Res
     }
     open::that(auth.as_str()).map_err(|e| format!("couldn't open the system browser for OAuth sign-in: {e}"))?;
     let code = wait_for_callback(&listener4, listener6.as_ref(), &state)?;
-    exchange_code(provider, client_id, &redirect_uri, &code, &verifier, &scope, share_links)
+    exchange_code(provider, client_id, &redirect_uri, &code, &verifier, &scope, write_access)
 }
 
 fn loopback(provider: CloudProvider) -> Result<(TcpListener, Option<TcpListener>, String), String> {
@@ -270,7 +284,7 @@ fn exchange_code(
     code: &str,
     verifier: &str,
     scope: &str,
-    share_links: bool,
+    write_access: bool,
 ) -> Result<OAuthToken, String> {
     let endpoint = token_endpoint(provider);
     let mut fields = vec![
@@ -284,7 +298,7 @@ fn exchange_code(
         fields.push(("scope", scope));
     }
     let value = post_form(endpoint, &fields)?;
-    token_from_response(value, provider, client_id, scope, share_links, None)
+    token_from_response(value, provider, client_id, scope, write_access, None)
 }
 
 fn refresh_access_token(provider: CloudProvider, client_id: &str, refresh_token: &str, scope: &str) -> Result<OAuthToken, String> {
@@ -293,8 +307,11 @@ fn refresh_access_token(provider: CloudProvider, client_id: &str, refresh_token:
         fields.push(("scope", scope));
     }
     let value = post_form(token_endpoint(provider), &fields)?;
-    let share_links = scope.contains("Files.ReadWrite");
-    token_from_response(value, provider, client_id, scope, share_links, Some(refresh_token))
+    let write_access = match provider {
+        CloudProvider::GoogleDrive => scope.contains("/auth/drive"),
+        CloudProvider::OneDrive => scope.contains("Files.ReadWrite"),
+    };
+    token_from_response(value, provider, client_id, scope, write_access, Some(refresh_token))
 }
 
 fn token_endpoint(provider: CloudProvider) -> &'static str {
@@ -310,6 +327,7 @@ fn post_form(endpoint: &str, fields: &[(&str, &str)]) -> Result<Value, String> {
         form.append_pair(key, value);
     }
     let mut request = FetchRequest::get(endpoint, MAX_API_BYTES);
+    request.method = HttpMethod::Post;
     request.body = Some(("application/x-www-form-urlencoded".into(), form.finish().into_bytes()));
     request.headers.push(("Accept".into(), "application/json".into()));
     let bytes = crate::fetch::fetch(&request).map_err(|e| format!("OAuth token request failed: {e}"))?;
@@ -325,7 +343,7 @@ fn token_from_response(
     provider: CloudProvider,
     client_id: &str,
     scope: &str,
-    share_links: bool,
+    write_access: bool,
     old_refresh: Option<&str>,
 ) -> Result<OAuthToken, String> {
     let access_token =
@@ -338,14 +356,18 @@ fn token_from_response(
         .or_else(|| old_refresh.map(str::to_string));
     let expires = value.get("expires_in").and_then(Value::as_u64).unwrap_or(3600).clamp(60, 24 * 60 * 60);
     let granted_scope = value.get("scope").and_then(Value::as_str).unwrap_or(scope).to_string();
-    let share_links = share_links || (provider == CloudProvider::OneDrive && granted_scope.contains("Files.ReadWrite"));
+    let write_access = write_access
+        || match provider {
+            CloudProvider::GoogleDrive => granted_scope.contains("/auth/drive"),
+            CloudProvider::OneDrive => granted_scope.contains("Files.ReadWrite"),
+        };
     Ok(OAuthToken {
         access_token: access_token.to_string(),
         refresh_token,
         expires_at: Instant::now() + Duration::from_secs(expires),
         client_id: client_id.to_string(),
         scope: granted_scope,
-        share_links,
+        write_access,
     })
 }
 
@@ -359,24 +381,39 @@ fn open_link(manager: &Manager, request: &CloudDriveRequest, link: &str) -> Clou
                 && !looks_like_html(&bytes)
             {
                 let name = infer_document_name(name_hint(&url), &bytes, "GoogleDrive")?;
-                return Ok(CloudDriveResponse::Document { name, bytes });
+                let target = google_link_target(&id, &name, resource_key.as_deref(), url.host_str() == Some("docs.google.com"));
+                return Ok(CloudDriveResponse::Document { name, bytes, target: Some(target) });
             }
             let client_id = client_id(provider, request)?;
             let token = manager.access_token(provider, client_id, false)?;
             let (name, bytes) = google_download(&token, &id, None, None, resource_key.as_deref())?;
-            Ok(CloudDriveResponse::Document { name, bytes })
+            let target = google_link_target(&id, &name, resource_key.as_deref(), url.host_str() == Some("docs.google.com"));
+            Ok(CloudDriveResponse::Document { name, bytes, target: Some(target) })
         }
         CloudProvider::OneDrive => {
             if let Ok(bytes) = onedrive_public_download(&url)
                 && !looks_like_html(&bytes)
             {
                 let name = infer_document_name(name_hint(&url), &bytes, "OneDrive")?;
-                return Ok(CloudDriveResponse::Document { name, bytes });
+                let target = CloudFile {
+                    provider: CloudProvider::OneDrive,
+                    id: String::new(),
+                    name: name.clone(),
+                    remote_name: name.clone(),
+                    mime_type: None,
+                    parent_id: None,
+                    drive_id: None,
+                    e_tag: None,
+                    version: None,
+                    resource_key: None,
+                    share_url: Some(url.to_string()),
+                };
+                return Ok(CloudDriveResponse::Document { name, bytes, target: Some(target) });
             }
             let client_id = client_id(provider, request)?;
             let token = manager.access_token(provider, client_id, true)?;
-            let (name, bytes) = onedrive_download_share(&token, url.as_str())?;
-            Ok(CloudDriveResponse::Document { name, bytes })
+            let (name, bytes, target) = onedrive_download_share(&token, url.as_str())?;
+            Ok(CloudDriveResponse::Document { name, bytes, target: Some(target) })
         }
     }
 }
@@ -430,6 +467,27 @@ fn google_id(url: &Url) -> Result<(String, Option<String>), String> {
     Ok((id, resource_key))
 }
 
+fn google_link_target(id: &str, name: &str, resource_key: Option<&str>, native_doc: bool) -> CloudFile {
+    let remote_name = if native_doc && name.to_ascii_lowercase().ends_with(".docx") { name[..name.len() - 5].to_string() } else { name.to_string() };
+    let mut parser_name = name.to_string();
+    if native_doc && !parser_name.to_ascii_lowercase().ends_with(".docx") {
+        parser_name.push_str(".docx");
+    }
+    CloudFile {
+        provider: CloudProvider::GoogleDrive,
+        id: id.to_string(),
+        name: parser_name,
+        remote_name,
+        mime_type: native_doc.then(|| GOOGLE_DOC.to_string()),
+        parent_id: None,
+        drive_id: None,
+        e_tag: None,
+        version: None,
+        resource_key: resource_key.map(str::to_string),
+        share_url: None,
+    }
+}
+
 fn google_public_download(id: &str, resource_key: Option<&str>) -> Result<Vec<u8>, String> {
     let mut url = Url::parse(&format!("https://drive.usercontent.google.com/download?id={}&export=download&authuser=0&confirm=t", query_escape(id)))
         .map_err(|e| format!("couldn't prepare the Google Drive download: {e}"))?;
@@ -443,7 +501,7 @@ fn google_public_download(id: &str, resource_key: Option<&str>) -> Result<Vec<u8
 fn google_files(token: &str) -> Result<Vec<CloudFile>, String> {
     let q = "trashed = false and mimeType != 'application/vnd.google-apps.folder'";
     let url = format!(
-        "https://www.googleapis.com/drive/v3/files?pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType)&q={}",
+        "https://www.googleapis.com/drive/v3/files?pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,parents,version)&q={}",
         query_escape(q)
     );
     let value = get_json(&url, token, &[])?;
@@ -455,11 +513,29 @@ fn google_files(token: &str) -> Result<Vec<CloudFile>, String> {
         .filter_map(|file| {
             let id = file.get("id")?.as_str()?.to_string();
             let mime = file.get("mimeType").and_then(Value::as_str).map(str::to_string);
-            let mut name = file.get("name")?.as_str()?.to_string();
+            let remote_name = file.get("name")?.as_str()?.to_string();
+            let mut name = remote_name.clone();
             if mime.as_deref() == Some(GOOGLE_DOC) && !name.to_ascii_lowercase().ends_with(".docx") {
                 name.push_str(".docx");
             }
-            supported_name(&name).then_some(CloudFile { provider: CloudProvider::GoogleDrive, id, name, mime_type: mime })
+            (mime.as_deref() == Some(GOOGLE_DOC) || supported_name(&name)).then_some(CloudFile {
+                provider: CloudProvider::GoogleDrive,
+                id,
+                name,
+                remote_name,
+                mime_type: mime,
+                parent_id: file
+                    .get("parents")
+                    .and_then(Value::as_array)
+                    .and_then(|parents| parents.first())
+                    .and_then(Value::as_str)
+                    .map(str::to_string),
+                drive_id: None,
+                e_tag: None,
+                version: file.get("version").and_then(Value::as_str).map(str::to_string),
+                resource_key: None,
+                share_url: None,
+            })
         })
         .collect();
     Ok(files)
@@ -507,8 +583,114 @@ fn google_download(
     Ok((name, bytes))
 }
 
+fn google_metadata(token: &str, id: &str, resource_key: Option<&str>) -> Result<Value, String> {
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) {
+        return Err("The Google Drive file ID is not valid.".into());
+    }
+    let mut url =
+        format!("https://www.googleapis.com/drive/v3/files/{}?fields=id,name,mimeType,parents,version&supportsAllDrives=true", query_escape(id));
+    if let Some(key) = resource_key {
+        url.push_str("&resourceKey=");
+        url.push_str(&query_escape(key));
+    }
+    let headers = resource_key.map(|key| vec![("X-Goog-Drive-Resource-Keys".into(), format!("{id}/{key}"))]).unwrap_or_default();
+    get_json(&url, token, &headers)
+}
+
+fn google_file_from_metadata(metadata: &Value, target: &CloudFile) -> Result<CloudFile, String> {
+    let id = metadata.get("id").and_then(Value::as_str).unwrap_or(&target.id);
+    let remote_name = metadata.get("name").and_then(Value::as_str).unwrap_or(&target.remote_name);
+    let mime_type = metadata.get("mimeType").and_then(Value::as_str).map(str::to_string);
+    let mut name = remote_name.to_string();
+    if mime_type.as_deref() == Some(GOOGLE_DOC) && !name.to_ascii_lowercase().ends_with(".docx") {
+        name.push_str(".docx");
+    }
+    Ok(CloudFile {
+        provider: CloudProvider::GoogleDrive,
+        id: id.to_string(),
+        name,
+        remote_name: remote_name.to_string(),
+        mime_type,
+        parent_id: metadata.get("parents").and_then(Value::as_array).and_then(|p| p.first()).and_then(Value::as_str).map(str::to_string),
+        drive_id: None,
+        e_tag: None,
+        version: metadata.get("version").and_then(Value::as_str).map(str::to_string),
+        resource_key: target.resource_key.clone(),
+        share_url: None,
+    })
+}
+
+fn google_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {
+    if bytes.is_empty() || bytes.len() as u64 > MAX_DOCUMENT_BYTES {
+        return Err("The cloud document is empty or exceeds 128 MiB.".into());
+    }
+    let metadata = google_metadata(token, &target.id, target.resource_key.as_deref())?;
+    let current = google_file_from_metadata(&metadata, target)?;
+    if let (Some(expected), Some(actual)) = (&target.version, &current.version)
+        && expected != actual
+    {
+        return Err("This Google Drive file changed after it was opened. Reopen it before saving to avoid overwriting newer edits.".into());
+    }
+    let source_ext = std::path::Path::new(&current.remote_name).extension().and_then(|ext| ext.to_str()).unwrap_or("").to_ascii_lowercase();
+    let is_legacy_doc = source_ext == "doc";
+    // Drive's media upload endpoint cannot replace a Google Workspace document. Preserve the
+    // native Google Doc and create a sibling DOCX; subsequent saves update that DOCX in place.
+    if is_legacy_doc || current.mime_type.as_deref() == Some(GOOGLE_DOC) {
+        return google_create_docx(token, &current, name, bytes);
+    }
+    if !matches!(current.mime_type.as_deref(), Some(GOOGLE_DOC) | Some(GOOGLE_DOCX)) && source_ext != "docx" {
+        return Err("Direct cloud saving supports Google Docs and .docx files. Use Save As for this format.".into());
+    }
+    let url = format!(
+        "https://www.googleapis.com/upload/drive/v3/files/{}?uploadType=media&supportsAllDrives=true&fields=id,name,mimeType,parents,version",
+        query_escape(&current.id)
+    );
+    let mut req = FetchRequest::get(url, MAX_API_BYTES);
+    req.method = HttpMethod::Patch;
+    req.body = Some((GOOGLE_DOCX.into(), bytes.to_vec()));
+    req.headers.push(("Authorization".into(), format!("Bearer {token}")));
+    let saved = post_json(req)?;
+    google_file_from_metadata(&saved, &current)
+}
+
+fn google_create_docx(token: &str, source: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {
+    let name = safe_docx_name(name)?;
+    let boundary = format!("doc4me-{}", random_url_token(18)?);
+    let metadata = serde_json::json!({"name": name, "mimeType": GOOGLE_DOCX, "parents": source.parent_id.iter().collect::<Vec<_>>()});
+    let mut body = Vec::with_capacity(bytes.len() + 1024);
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{}\r\n", metadata).as_bytes());
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: {GOOGLE_DOCX}\r\n\r\n").as_bytes());
+    body.extend_from_slice(bytes);
+    body.extend_from_slice(format!("\r\n--{boundary}--").as_bytes());
+    let url = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,parents,version";
+    let mut req = FetchRequest::get(url, MAX_API_BYTES);
+    req.method = HttpMethod::Post;
+    req.body = Some((format!("multipart/related; boundary={boundary}"), body));
+    req.headers.push(("Authorization".into(), format!("Bearer {token}")));
+    let created = post_json(req)?;
+    google_file_from_metadata(&created, source)
+}
+
+fn safe_docx_name(name: &str) -> Result<String, String> {
+    let leaf = name.rsplit(['/', '\\']).next().unwrap_or(name).trim();
+    let stem = std::path::Path::new(leaf).file_stem().and_then(|s| s.to_str()).filter(|s| !s.is_empty()).ok_or("The cloud file name is invalid.")?;
+    let name = format!("{stem}.docx");
+    if name.chars().any(char::is_control) || name.len() > 240 || matches!(name.as_str(), ".docx" | "..docx") {
+        return Err("The cloud file name is invalid.".into());
+    }
+    Ok(name)
+}
+
+fn post_json(request: FetchRequest) -> Result<Value, String> {
+    let bytes = crate::fetch::fetch(&request)?;
+    if bytes.is_empty() {
+        return Ok(Value::Null);
+    }
+    serde_json::from_slice(&bytes).map_err(|e| format!("cloud service returned unreadable data: {e}"))
+}
+
 fn onedrive_files(token: &str) -> Result<Vec<CloudFile>, String> {
-    let url = "https://graph.microsoft.com/v1.0/me/drive/root/children?$top=100&$select=id,name,file,webUrl,lastModifiedDateTime";
+    let url = "https://graph.microsoft.com/v1.0/me/drive/root/children?$top=100&$select=id,name,file,parentReference,eTag";
     let value = get_json(url, token, &[])?;
     let files = value
         .get("value")
@@ -522,43 +704,155 @@ fn onedrive_files(token: &str) -> Result<Vec<CloudFile>, String> {
             (file.get("file").is_some() && supported_name(&name)).then_some(CloudFile {
                 provider: CloudProvider::OneDrive,
                 id,
-                name,
+                name: name.clone(),
+                remote_name: name,
                 mime_type: mime,
+                parent_id: file.pointer("/parentReference/id").and_then(Value::as_str).map(str::to_string),
+                drive_id: file.pointer("/parentReference/driveId").and_then(Value::as_str).map(str::to_string),
+                e_tag: file.get("eTag").and_then(Value::as_str).map(str::to_string),
+                version: None,
+                resource_key: None,
+                share_url: None,
             })
         })
         .collect();
     Ok(files)
 }
 
-fn onedrive_download_item(token: &str, id: &str, name: &str) -> Result<(String, Vec<u8>), String> {
-    if id.is_empty() || id.len() > 1024 || id.chars().any(char::is_control) {
+fn onedrive_download_item(token: &str, file: &CloudFile) -> Result<(String, Vec<u8>, CloudFile), String> {
+    if file.id.is_empty() || file.id.len() > 1024 || file.id.chars().any(char::is_control) {
         return Err("The OneDrive file ID is not valid.".into());
     }
-    let url = format!("https://graph.microsoft.com/v1.0/me/drive/items/{}?$select=id,name,file,@microsoft.graph.downloadUrl", path_escape(id));
+    let url = format!(
+        "https://graph.microsoft.com/v1.0/me/drive/items/{}?$select=id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl",
+        path_escape(&file.id)
+    );
     let metadata = get_json(&url, token, &[])?;
     if metadata.get("file").is_none() {
         return Err("That OneDrive item isn't a document.".into());
     }
-    let name = metadata.get("name").and_then(Value::as_str).unwrap_or(name);
+    let name = metadata.get("name").and_then(Value::as_str).unwrap_or(&file.remote_name);
     let bytes = microsoft_download(&metadata)?;
     let name = infer_document_name(Some(name), &bytes, "OneDrive")?;
-    Ok((name, bytes))
+    let target = CloudFile {
+        provider: CloudProvider::OneDrive,
+        id: metadata.get("id").and_then(Value::as_str).unwrap_or(&file.id).to_string(),
+        name: name.clone(),
+        remote_name: metadata.get("name").and_then(Value::as_str).unwrap_or(&file.remote_name).to_string(),
+        mime_type: metadata.pointer("/file/mimeType").and_then(Value::as_str).map(str::to_string),
+        parent_id: metadata.pointer("/parentReference/id").and_then(Value::as_str).map(str::to_string),
+        drive_id: metadata.pointer("/parentReference/driveId").and_then(Value::as_str).map(str::to_string),
+        e_tag: metadata.get("eTag").and_then(Value::as_str).map(str::to_string),
+        version: None,
+        resource_key: None,
+        share_url: None,
+    };
+    Ok((name, bytes, target))
 }
 
-fn onedrive_download_share(token: &str, link: &str) -> Result<(String, Vec<u8>), String> {
-    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-    let share_id = format!("u!{}", URL_SAFE_NO_PAD.encode(link.as_bytes()));
-    let encoded = path_escape(&share_id);
-    let meta_url = format!("https://graph.microsoft.com/v1.0/shares/{encoded}/driveItem?$select=id,name,file,@microsoft.graph.downloadUrl");
-    let headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Prefer".into(), "redeemSharingLink".into())];
-    let metadata = get_json(&meta_url, token, &headers[1..])?;
+fn onedrive_download_share(token: &str, link: &str) -> Result<(String, Vec<u8>, CloudFile), String> {
+    let metadata = onedrive_share_metadata(token, link, true)?;
     if metadata.get("file").is_none() {
         return Err("That OneDrive link points to a folder, not a document.".into());
     }
     let name = metadata.get("name").and_then(Value::as_str).unwrap_or("OneDrive");
     let bytes = microsoft_download(&metadata)?;
     let name = infer_document_name(Some(name), &bytes, "OneDrive")?;
-    Ok((name, bytes))
+    let target = CloudFile {
+        provider: CloudProvider::OneDrive,
+        id: metadata.get("id").and_then(Value::as_str).unwrap_or_default().to_string(),
+        name: name.clone(),
+        remote_name: metadata.get("name").and_then(Value::as_str).unwrap_or(&name).to_string(),
+        mime_type: metadata.pointer("/file/mimeType").and_then(Value::as_str).map(str::to_string),
+        parent_id: metadata.pointer("/parentReference/id").and_then(Value::as_str).map(str::to_string),
+        drive_id: metadata.pointer("/parentReference/driveId").and_then(Value::as_str).map(str::to_string),
+        e_tag: metadata.get("eTag").and_then(Value::as_str).map(str::to_string),
+        version: None,
+        resource_key: None,
+        share_url: Some(link.to_string()),
+    };
+    Ok((name, bytes, target))
+}
+
+fn onedrive_share_metadata(token: &str, link: &str, include_download: bool) -> Result<Value, String> {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let share_id = format!("u!{}", URL_SAFE_NO_PAD.encode(link.as_bytes()));
+    let encoded = path_escape(&share_id);
+    let select =
+        if include_download { "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl" } else { "id,name,file,parentReference,eTag" };
+    let url = format!("https://graph.microsoft.com/v1.0/shares/{encoded}/driveItem?$select={select}");
+    get_json(&url, token, &[("Prefer".into(), "redeemSharingLink".into())])
+}
+
+fn onedrive_file_from_metadata(metadata: &Value, fallback: &CloudFile) -> Result<CloudFile, String> {
+    let name = metadata.get("name").and_then(Value::as_str).unwrap_or(&fallback.remote_name).to_string();
+    let parser_name = infer_document_name(Some(&name), b"", "OneDrive").unwrap_or_else(|_| name.clone());
+    let id = metadata.get("id").and_then(Value::as_str).unwrap_or(&fallback.id).to_string();
+    Ok(CloudFile {
+        provider: CloudProvider::OneDrive,
+        id,
+        name: parser_name,
+        remote_name: name,
+        mime_type: metadata.pointer("/file/mimeType").and_then(Value::as_str).map(str::to_string),
+        parent_id: metadata.pointer("/parentReference/id").and_then(Value::as_str).map(str::to_string),
+        drive_id: metadata.pointer("/parentReference/driveId").and_then(Value::as_str).map(str::to_string),
+        e_tag: metadata.get("eTag").and_then(Value::as_str).map(str::to_string),
+        version: None,
+        resource_key: None,
+        share_url: fallback.share_url.clone(),
+    })
+}
+
+fn onedrive_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {
+    if bytes.is_empty() || bytes.len() as u64 > MAX_DOCUMENT_BYTES {
+        return Err("The cloud document is empty or exceeds 128 MiB.".into());
+    }
+    let metadata = if let Some(link) = &target.share_url {
+        onedrive_share_metadata(token, link, false)?
+    } else {
+        let item_url =
+            target.drive_id.as_deref().map(|drive| format!("/drives/{}/items", path_escape(drive))).unwrap_or_else(|| "/me/drive/items".into());
+        let url = format!("https://graph.microsoft.com/v1.0{item_url}/{}?$select=id,name,file,parentReference,eTag", path_escape(&target.id));
+        get_json(&url, token, &[])?
+    };
+    if metadata.get("file").is_none() {
+        return Err("That OneDrive item isn't a document.".into());
+    }
+    let current = onedrive_file_from_metadata(&metadata, target)?;
+    if let (Some(expected), Some(actual)) = (&target.e_tag, &current.e_tag)
+        && expected != actual
+        && std::path::Path::new(&current.remote_name).extension().and_then(|e| e.to_str()).is_none_or(|e| !e.eq_ignore_ascii_case("doc"))
+    {
+        return Err("This OneDrive file changed after it was opened. Reopen it before saving to avoid overwriting newer edits.".into());
+    }
+    let legacy_doc = std::path::Path::new(&current.remote_name).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("doc"));
+    let url = if legacy_doc {
+        let parent = current.parent_id.as_deref().ok_or("OneDrive didn't return the source folder for this .doc file.")?;
+        let name = safe_docx_name(name)?;
+        let parent_url =
+            current.drive_id.as_deref().map(|drive| format!("/drives/{}/items", path_escape(drive))).unwrap_or_else(|| "/me/drive/items".into());
+        format!(
+            "https://graph.microsoft.com/v1.0{parent_url}/{}:/{}:/content?@microsoft.graph.conflictBehavior=fail",
+            path_escape(parent),
+            path_escape(&name)
+        )
+    } else {
+        if !current.remote_name.to_ascii_lowercase().ends_with(".docx") {
+            return Err("Direct OneDrive saving supports .docx files. Use Save As for this format.".into());
+        }
+        let item_url =
+            current.drive_id.as_deref().map(|drive| format!("/drives/{}/items", path_escape(drive))).unwrap_or_else(|| "/me/drive/items".into());
+        format!("https://graph.microsoft.com/v1.0{item_url}/{}/content", path_escape(&current.id))
+    };
+    let mut req = FetchRequest::get(url, MAX_API_BYTES);
+    req.method = HttpMethod::Put;
+    req.body = Some((GOOGLE_DOCX.into(), bytes.to_vec()));
+    req.headers.push(("Authorization".into(), format!("Bearer {token}")));
+    if !legacy_doc && let Some(e_tag) = &current.e_tag {
+        req.headers.push(("If-Match".into(), e_tag.clone()));
+    }
+    let saved = post_json(req)?;
+    onedrive_file_from_metadata(&saved, &current)
 }
 
 /// Microsoft Graph's temporary download URL avoids forwarding the OAuth bearer token through its

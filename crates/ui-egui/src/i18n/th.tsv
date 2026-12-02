@@ -3223,6 +3223,10 @@ spacing	Normal	ปกติ
 	Browse Google Drive…	เรียกดู Google Drive…
 	Browse OneDrive…	เรียกดู OneDrive…
 	Connecting to cloud storage…	กำลังเชื่อมต่อที่เก็บข้อมูลบนคลาวด์…
+	Saving {name} to cloud storage…	กำลังบันทึก {name} ไปยังที่เก็บข้อมูลบนคลาวด์…
+	Saved {name} to {provider}.	บันทึก {name} ใน {provider} แล้ว
+	The cloud copy was saved; newer local edits still need saving.	บันทึกสำเนาบนคลาวด์แล้ว แต่การแก้ไขล่าสุดยังไม่ได้บันทึก
+	Couldn't save {name} to cloud storage: {error}	บันทึก {name} ไปยังที่เก็บข้อมูลบนคลาวด์ไม่ได้: {error}
 	Choose a document to open	เลือกเอกสารที่จะเปิด
 	No supported documents were found in the cloud folder.	ไม่พบเอกสารที่รองรับในโฟลเดอร์บนคลาวด์
 	Google Drive OAuth client ID	Client ID ของ OAuth สำหรับ Google Drive
@@ -3230,4 +3234,4 @@ spacing	Normal	ปกติ
 	Set up a Google desktop OAuth client	ตั้งค่า OAuth client สำหรับแอปเดสก์ท็อปของ Google
 	Set up a Microsoft desktop app	ตั้งค่าแอปเดสก์ท็อปของ Microsoft
 	Online Pictures (Openverse), Translate (MyMemory or your LibreTranslate server), Get Add-ins, Dictate's speech model, and Google Drive and OneDrive connect only when you use them. Turned off, Doc4Me makes no connection of its own.	รูปภาพออนไลน์ (Openverse), แปลภาษา (MyMemory หรือเซิร์ฟเวอร์ LibreTranslate ของคุณ), ส่วนเสริม, โมเดลถอดเสียงตามคำบอก และ Google Drive กับ OneDrive จะเชื่อมต่อเมื่อคุณใช้งานเท่านั้น หากปิดไว้ Doc4Me จะไม่เชื่อมต่ออินเทอร์เน็ตเอง
-	Use a public desktop app registration and PKCE. Doc4Me does not use a client secret. OAuth tokens stay in memory and in a private, temporary curl config that is removed after each request; tokens aren't saved in preferences. OneDrive shared links may request Microsoft's Files.ReadWrite delegated permission; Doc4Me uses it only to read and download the file.	ใช้การลงทะเบียนแอปเดสก์ท็อปแบบสาธารณะและ PKCE Doc4Me ไม่ใช้ client secret โทเค็น OAuth จะอยู่ในหน่วยความจำและในไฟล์กำหนดค่า curl ชั่วคราวที่จำกัดสิทธิ์ แล้วลบออกเมื่อคำขอเสร็จสิ้น โดยจะไม่บันทึกโทเค็นไว้ในค่ากำหนด ลิงก์ที่แชร์ของ OneDrive อาจขอสิทธิ์ Files.ReadWrite แบบมอบหมายของ Microsoft แต่ Doc4Me ใช้เพื่ออ่านและดาวน์โหลดไฟล์เท่านั้น
+	Use a public desktop app registration and PKCE. Doc4Me does not use a client secret. OAuth tokens stay in memory and in a private, temporary curl config that is removed after each request; tokens aren't saved in preferences. Saving asks for write access (Google Drive: drive; OneDrive: Files.ReadWrite). Doc4Me uses it to save the document you choose.	ใช้การลงทะเบียนแอปเดสก์ท็อปแบบสาธารณะและ PKCE Doc4Me ไม่ใช้ client secret โทเค็น OAuth จะอยู่ในหน่วยความจำและไฟล์กำหนดค่า curl ชั่วคราวที่จำกัดสิทธิ์ ซึ่งลบหลังคำขอเสร็จสิ้น โดยไม่บันทึกโทเค็นในค่ากำหนด เมื่อบันทึก ระบบจะขอสิทธิ์เขียน (Google Drive: drive; OneDrive: Files.ReadWrite) และใช้เพื่อบันทึกเอกสารที่คุณเลือก
