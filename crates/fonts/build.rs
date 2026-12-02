@@ -38,6 +38,43 @@ fn main() {
     if let Err(e) = std::fs::write(&out, src) {
         println!("cargo::error=writing {}: {e}", out.display());
     }
+
+    match web_fonts() {
+        Ok(src) => {
+            let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap_or_default()).join("web_fonts.rs");
+            if let Err(e) = std::fs::write(&out, src) {
+                println!("cargo::error=writing {}: {e}", out.display());
+            }
+        }
+        Err(e) => println!("cargo::error={e}"),
+    }
+}
+
+/// The Thai typefaces supplied in `assets/fonts/thai` are embedded by WebAssembly builds only.
+/// Keeping their list generated makes every font added to that directory part of both the web
+/// app and Pages builds without increasing native application binaries.
+fn web_fonts() -> Result<String, String> {
+    let wasm = std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|a| a == "wasm32");
+    let manifest_dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
+    let dir = manifest_dir.join("../../assets/fonts/thai");
+    println!("cargo::rerun-if-changed={}", dir.display());
+
+    let mut src = String::from("pub static WEB_BUNDLED: &[&[u8]] = &[\n");
+    if wasm {
+        let mut files = std::fs::read_dir(&dir)
+            .map_err(|e| format!("reading Thai web fonts in {}: {e}", dir.display()))?
+            .map(|entry| entry.map(|entry| entry.path()).map_err(|e| format!("reading Thai web font entry: {e}")))
+            .collect::<Result<Vec<_>, _>>()?;
+        files.retain(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("ttf")));
+        files.sort();
+        for path in files {
+            let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
+            println!("cargo::rerun-if-changed={}", path.display());
+            let _ = writeln!(src, "    include_bytes!({:?}),", path.to_string_lossy());
+        }
+    }
+    src.push_str("];\n");
+    Ok(src)
 }
 
 /// Scripts a release build (`CRAFT_FONTS_REQUIRED`, native) must embed a font for: the CJK

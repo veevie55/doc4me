@@ -89,11 +89,15 @@ copy_docs() {
 }
 
 # Every build embeds the fonts in assets/fonts (Sarabun, Inter, Source Sans 3 / Serif 4,
-# JetBrains Mono, Intos / Intos Display), and Windows builds also embed the pinned craft-fonts
-# selection (CRAFT_FONTS_DIR): the package carries their licences as OFL-<family>.txt.
+# JetBrains Mono, Intos / Intos Display). WebAssembly builds also include the Thai fonts in
+# assets/fonts/thai; packages carry their notices and licences alongside the bundled OFL notices.
+# Windows builds also embed the pinned craft-fonts selection (CRAFT_FONTS_DIR).
 copy_font_licences() {
   local dest="$1" f
   for f in "$ROOT"/assets/fonts/OFL-*.txt; do
+    if [ -f "$f" ]; then cp "$f" "$dest/"; fi
+  done
+  for f in "$ROOT"/assets/fonts/thai/licenses/*.txt; do
     if [ -f "$f" ]; then cp "$f" "$dest/"; fi
   done
   [ -n "${CRAFT_FONTS_DIR:-}" ] || return 0

@@ -25,6 +25,8 @@ if grep -Eq '(src|href)="/[^/]' "$SITE/index.html"; then
   echo "error: $SITE/index.html has root-absolute URLs; it would break when served from a sub-path" >&2
   exit 1
 fi
+# License notices for the fonts embedded in the WASM are also part of the deployable site.
+copy_font_licences "$SITE"
 
 NAME="doc4me-web${LABEL:+-$LABEL}"
 WORK="$CARGO_TARGET_DIR/web-package"

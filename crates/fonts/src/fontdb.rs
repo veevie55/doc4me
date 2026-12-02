@@ -96,6 +96,10 @@ static DESKTOP_BUNDLED: &[&[u8]] = &[
 #[cfg(target_arch = "wasm32")]
 static DESKTOP_BUNDLED: &[&[u8]] = &[];
 
+// Thai typefaces shipped by the web app. build.rs generates this list from
+// assets/fonts/thai for wasm32 targets and leaves it empty on native targets.
+include!(concat!(env!("OUT_DIR"), "/web_fonts.rs"));
+
 #[derive(Clone)]
 enum FontBytes {
     Static(&'static [u8]),
@@ -956,7 +960,7 @@ impl FontDb {
     pub fn with_font_dirs(font_dirs: Vec<std::path::PathBuf>) -> Self {
         let mut faces = Vec::new();
         let craft = crate::japanese_document_fonts().into_iter().chain(crate::chinese_fonts()).map(|f| f.bytes);
-        for data in BUNDLED.iter().chain(DESKTOP_BUNDLED).copied().chain(craft) {
+        for data in BUNDLED.iter().chain(DESKTOP_BUNDLED).chain(WEB_BUNDLED).copied().chain(craft) {
             for f in enumerate_faces(data, MAX_FILE_FACES) {
                 if let Some(mut face) = make_face(FontBytes::Static(data), f.index, f.family, f.style, f.legacy, f.coords) {
                     face.local_names = f.local;

@@ -7,8 +7,13 @@ static site in `doc4me-web-<commit>/`:
 |---|---|
 | `index.html` | The page. It loads everything through relative URLs. |
 | `doc4me-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
-| `doc4me-web-<hash>_bg.wasm` | The app, about 13 MB, or 5 MB with compression |
+| `doc4me-web-<hash>_bg.wasm` | The app; size varies with the bundled fonts and build |
 | `_headers`, `.htaccess` | Sample header rules for Netlify/Cloudflare Pages and Apache |
+| Font license text files | Notices for fonts embedded in the WebAssembly app |
+
+The WebAssembly build includes the Thai typefaces under `assets/fonts/thai`. The packaging
+script copies their embedded license notices into the site root, so they are included in both
+the ZIP and the GitHub Pages artifact.
 
 There is no server-side code. Upload the folder's contents anywhere that serves static files.
 
@@ -34,9 +39,8 @@ hash, so they can be cached forever. Only `index.html` needs revalidation.
 - **MIME type:** serve `.wasm` as `application/wasm`. Browsers refuse to stream-compile it under
   any other type, and the app then loads slowly or not at all. Serve `.js` as `text/javascript`.
   Most hosts already do both. For nginx, check that `mime.types` has `application/wasm wasm;`.
-- **Compression:** turn on gzip or Brotli for `.wasm`, `.js` and `.html`. That takes the
-  download from about 13 MB to about 5 MB. You can also precompress (`brotli -k *.wasm`) and let
-  the server send `Content-Encoding: br`.
+- **Compression:** turn on gzip or Brotli for `.wasm`, `.js` and `.html` to reduce transfer size.
+  You can also precompress (`brotli -k *.wasm`) and let the server send `Content-Encoding: br`.
 - **Caching:** `Cache-Control: public, max-age=31536000, immutable` on the hashed `.wasm` and
   `.js` files, and `no-cache` on `index.html`.
 - **HTTPS:** WebGPU (and the clipboard) only work in a secure context, which means `https://`
