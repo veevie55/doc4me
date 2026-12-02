@@ -1,0 +1,41 @@
+name: Regenerate artwork
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/regenerate-artwork.py'
+      - '.github/workflows/regenerate-artwork.yml'
+      - 'assets/app-icon/doc4me.svg'
+      - 'packaging/macos/dmg/background.svg'
+permissions:
+  contents: write
+concurrency:
+  group: doc4me-artwork-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer and image libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          python -m pip install 'pillow>=12,<13' ds_store==1.3.3 mac_alias==2.2.3
+      - name: Generate and validate artwork
+        run: python packaging/regenerate-artwork.py
+      - name: Commit regenerated assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/app-icon assets/pointers docs/images/*.png docs/images/cloud-storage.svg packaging/macos/dmg/background.svg packaging/macos/dmg/background.tiff
+          if git diff --cached --quiet; then
+            echo "Artwork already matches"
+          else
+            git commit -m "design: regenerate Doc4Me icons, pointers and documentation imagery"
+            git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
+          fi

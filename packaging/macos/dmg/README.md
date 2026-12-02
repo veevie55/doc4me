@@ -7,7 +7,7 @@ Finder scripting on CI, nothing extra installed in the signing job).
 
 | File | What |
 |---|---|
-| `background.svg` | Source of the background: the app icon (`assets/app-icon/doc4me.svg`, linked, not copied) cropped as a cover on the Doc4Me colour field (`#3b5bdb`), Ink and Paper. Its text (Inter, JetBrains Mono) is outlined, so rendering it needs no fonts. No paper grain: noise doesn't compress, and this keeps `background.tiff` small. |
+| `background.svg` | Source of the background: the app icon (embedded paths synced from `assets/app-icon/doc4me.svg`) on the Doc4Me Indigo colour field (`#2b47b5`), Ink and Paper. Its text (Inter, JetBrains Mono) is outlined, so rendering it needs no fonts. No paper grain: noise doesn't compress, and this keeps `background.tiff` small. |
 | `background.tiff` | The background at 1x (660 × 400 px, 72 dpi) and 2x (1320 × 800 px, 144 dpi) in one HiDPI TIFF (16-colour palette, Deflate, sRGB). Goes to `.background/background.tiff`. |
 | `dmg-layout.DS_Store` | Finder's view settings for the volume: window size, icon size 128, Doc4Me.app at (326, 205), `Applications` at (574, 205), and the background. Goes to `.DS_Store` in the image; named so it isn't mistaken for (or ignored like) a Finder-generated `.DS_Store`. |
 | `generate.py` | Writes `background.tiff` and `dmg-layout.DS_Store` from the SVG and the layout above. |
@@ -27,6 +27,8 @@ The DMG file name (`doc4me-<commit>-macos-<arch>.dmg`) carries the commit.
   the label strip under it.
 
 ## Regenerate
+
+The cross-platform `python3 packaging/regenerate-artwork.py` command also regenerates the TIFF from the current canonical SVG and keeps the Finder layout unchanged. See its docstring for dependencies.
 
 Edit `background.svg` (or the layout constants in `generate.py`), then run, on any OS:
 

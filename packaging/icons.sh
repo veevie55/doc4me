@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate every app icon from assets/app-icon/doc4me.svg.
+# For cross-platform ICNS and DMG generation plus pointers and documentation artwork,
+# use python3 packaging/regenerate-artwork.py (see its docstring for dependencies).
 #
 # Needs: resvg (brew install resvg / cargo install resvg). On macOS, iconutil also writes the
 # .icns. The outputs are committed, so builds and packaging never need these tools.
