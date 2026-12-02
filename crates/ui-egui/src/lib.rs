@@ -2714,6 +2714,46 @@ mod tests {
         WordApp::new(Session::new(doc4me_doc::Document::new()), Services::default())
     }
 
+    fn cloud_file(
+        provider: cloud_drive::CloudProvider,
+        name: &str,
+        remote_name: &str,
+        mime_type: Option<&str>,
+    ) -> cloud_drive::CloudFile {
+        cloud_drive::CloudFile {
+            provider,
+            id: "file-id".into(),
+            name: name.into(),
+            remote_name: remote_name.into(),
+            mime_type: mime_type.map(str::to_string),
+            parent_id: None,
+            drive_id: None,
+            e_tag: None,
+            version: None,
+            resource_key: None,
+            share_url: None,
+        }
+    }
+
+    #[test]
+    fn cloud_save_names_legacy_doc_as_docx_and_exports_google_docs_as_docx() {
+        for provider in [cloud_drive::CloudProvider::GoogleDrive, cloud_drive::CloudProvider::OneDrive] {
+            let legacy = cloud_file(provider, "Report.doc", "Report.doc", None);
+            assert_eq!(WordApp::cloud_save_name(&legacy).as_deref(), Some("Report.docx"));
+        }
+
+        let google_doc = cloud_file(
+            cloud_drive::CloudProvider::GoogleDrive,
+            "Plan.docx",
+            "Plan",
+            Some("application/vnd.google-apps.document"),
+        );
+        assert_eq!(WordApp::cloud_save_name(&google_doc).as_deref(), Some("Plan.docx"));
+
+        let onedrive_docx = cloud_file(cloud_drive::CloudProvider::OneDrive, "Report.docx", "Report.docx", None);
+        assert_eq!(WordApp::cloud_save_name(&onedrive_docx).as_deref(), Some("Report.docx"));
+    }
+
     /// WordCraft #3634: a NUL in the document's title (from its properties) or file name never
     /// reaches the window title, which X11 turns into a C string.
     #[test]

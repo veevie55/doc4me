@@ -633,12 +633,16 @@ fn google_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) -> R
     }
     let source_ext = std::path::Path::new(&current.remote_name).extension().and_then(|ext| ext.to_str()).unwrap_or("").to_ascii_lowercase();
     let is_legacy_doc = source_ext == "doc";
-    // Drive's media upload endpoint cannot replace a Google Workspace document. Preserve the
-    // native Google Doc and create a sibling DOCX; subsequent saves update that DOCX in place.
-    if is_legacy_doc || current.mime_type.as_deref() == Some(GOOGLE_DOC) {
+    // Drive converts a Word upload back to a Google Doc on update, replacing the document's
+    // content while keeping its Drive ID, title, sharing and folder. Legacy binary `.doc` files
+    // cannot be imported in place, so save those as a sibling `.docx` instead.
+    if current.mime_type.as_deref() == Some(GOOGLE_DOC) {
+        return google_update_native_doc(token, &current, bytes);
+    }
+    if is_legacy_doc {
         return google_create_docx(token, &current, name, bytes);
     }
-    if !matches!(current.mime_type.as_deref(), Some(GOOGLE_DOC) | Some(GOOGLE_DOCX)) && source_ext != "docx" {
+    if current.mime_type.as_deref() != Some(GOOGLE_DOCX) && source_ext != "docx" {
         return Err("Direct cloud saving supports Google Docs and .docx files. Use Save As for this format.".into());
     }
     let url = format!(
@@ -653,15 +657,36 @@ fn google_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) -> R
     google_file_from_metadata(&saved, &current)
 }
 
+fn google_update_native_doc(token: &str, target: &CloudFile, bytes: &[u8]) -> Result<CloudFile, String> {
+    let req = google_native_doc_update_request(token, target, bytes)?;
+    let saved = post_json(req)?;
+    let saved = google_file_from_metadata(&saved, target)?;
+    if saved.mime_type.as_deref() != Some(GOOGLE_DOC) {
+        return Err("Google Drive didn't keep this file in Google Docs format after saving.".into());
+    }
+    Ok(saved)
+}
+
+fn google_native_doc_update_request(token: &str, target: &CloudFile, bytes: &[u8]) -> Result<FetchRequest, String> {
+    let boundary = format!("doc4me-{}", random_url_token(18)?);
+    let metadata = serde_json::json!({"mimeType": GOOGLE_DOC});
+    let body = google_multipart_body(&boundary, &metadata, GOOGLE_DOCX, bytes);
+    let url = format!(
+        "https://www.googleapis.com/upload/drive/v3/files/{}?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,parents,version",
+        query_escape(&target.id)
+    );
+    let mut req = FetchRequest::get(url, MAX_API_BYTES);
+    req.method = HttpMethod::Patch;
+    req.body = Some((format!("multipart/related; boundary={boundary}"), body));
+    req.headers.push(("Authorization".into(), format!("Bearer {token}")));
+    Ok(req)
+}
+
 fn google_create_docx(token: &str, source: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {
     let name = safe_docx_name(name)?;
     let boundary = format!("doc4me-{}", random_url_token(18)?);
     let metadata = serde_json::json!({"name": name, "mimeType": GOOGLE_DOCX, "parents": source.parent_id.iter().collect::<Vec<_>>()});
-    let mut body = Vec::with_capacity(bytes.len() + 1024);
-    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{}\r\n", metadata).as_bytes());
-    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: {GOOGLE_DOCX}\r\n\r\n").as_bytes());
-    body.extend_from_slice(bytes);
-    body.extend_from_slice(format!("\r\n--{boundary}--").as_bytes());
+    let body = google_multipart_body(&boundary, &metadata, GOOGLE_DOCX, bytes);
     let url = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,parents,version";
     let mut req = FetchRequest::get(url, MAX_API_BYTES);
     req.method = HttpMethod::Post;
@@ -669,6 +694,15 @@ fn google_create_docx(token: &str, source: &CloudFile, name: &str, bytes: &[u8])
     req.headers.push(("Authorization".into(), format!("Bearer {token}")));
     let created = post_json(req)?;
     google_file_from_metadata(&created, source)
+}
+
+fn google_multipart_body(boundary: &str, metadata: &Value, media_type: &str, bytes: &[u8]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(bytes.len() + 1024);
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{}\r\n", metadata).as_bytes());
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: {media_type}\r\n\r\n").as_bytes());
+    body.extend_from_slice(bytes);
+    body.extend_from_slice(format!("\r\n--{boundary}--").as_bytes());
+    body
 }
 
 fn safe_docx_name(name: &str) -> Result<String, String> {
@@ -908,6 +942,40 @@ fn supported_name(name: &str) -> bool {
         extension.as_str(),
         "docx" | "docm" | "dotx" | "dotm" | "doc" | "dot" | "odt" | "rtf" | "txt" | "md" | "html" | "htm" | "tex" | "json" | "xml"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_google_doc_save_updates_the_existing_doc_with_docx_conversion() {
+        let target = CloudFile {
+            provider: CloudProvider::GoogleDrive,
+            id: "document-id".into(),
+            name: "Plan.docx".into(),
+            remote_name: "Plan".into(),
+            mime_type: Some(GOOGLE_DOC.into()),
+            parent_id: Some("folder-id".into()),
+            drive_id: None,
+            e_tag: None,
+            version: Some("7".into()),
+            resource_key: None,
+            share_url: None,
+        };
+        let request = google_native_doc_update_request("test-token", &target, b"docx-bytes").unwrap();
+        assert_eq!(request.method, HttpMethod::Patch);
+        assert!(request.url.contains("/files/document-id?uploadType=multipart"));
+        assert!(request.url.contains("supportsAllDrives=true"));
+        let (content_type, body) = request.body.unwrap();
+        assert!(content_type.starts_with("multipart/related; boundary=doc4me-"));
+        let boundary = content_type.split("boundary=").nth(1).unwrap();
+        let body = String::from_utf8(body).unwrap();
+        assert!(body.contains(&format!("\"mimeType\":\"{GOOGLE_DOC}\"")));
+        assert!(body.contains(&format!("Content-Type: {GOOGLE_DOCX}")));
+        assert!(body.contains("docx-bytes"));
+        assert!(body.ends_with(&format!("--{boundary}--")));
+    }
 }
 
 fn name_hint(url: &Url) -> Option<&str> {

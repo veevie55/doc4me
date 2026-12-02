@@ -31,13 +31,15 @@ flowchart LR
 
 ## [Unreleased]
 
+- **บันทึกเอกสารบนคลาวด์:** บันทึก `.docx` กลับไฟล์เดิมใน Google Drive หรือ OneDrive; Google Docs บันทึกกลับเป็นเอกสาร native เดิม ส่วน `.doc` เปิดและแก้ไขได้ แต่บันทึกเป็นไฟล์ `.docx` ใหม่ในโฟลเดอร์เดียวกัน โดยเก็บต้นฉบับไว้
+
 ## v1.2.1 · ฟีเจอร์และการเปลี่ยนแปลง · 2026-12-01
 
-- **Google Drive และ OneDrive (เดสก์ท็อป):** จาก File › Open เรียกดูไฟล์หรือวางลิงก์เพื่อเปิดเอกสารที่รองรับใน Doc4Me; การบันทึกเอกสารที่เปิดจากคลาวด์ให้เลือกเก็บสำเนาในเครื่อง
+- **Google Drive และ OneDrive (เดสก์ท็อป):** จาก File › Open เรียกดูไฟล์หรือวางลิงก์เพื่อเปิดเอกสารที่รองรับใน Doc4Me
 - **การเชื่อมต่อ:** ต้องเปิดบริการออนไลน์และตั้ง OAuth client ID สาธารณะใน File › Options › Trust Center; ใช้ system browser กับ PKCE, ไม่ใช้ client secret และเก็บ token ไว้ในหน่วยความจำระหว่างใช้งานเท่านั้น
 - **การเผยแพร่:** ปรับ `Cargo.lock` ให้ตรงกับ dependency หลังถอด build dependency เพื่อให้ release builds ที่ใช้ `--locked` ทำงานได้
 
-![แผนภาพการเปิดเอกสารจาก Google Drive หรือ OneDrive แล้วบันทึกสำเนาในเครื่อง](docs/images/cloud-storage.svg)
+![แผนภาพการเปิดเอกสารจาก Google Drive หรือ OneDrive แล้วบันทึกกลับคลาวด์](docs/images/cloud-storage.svg)
 
 ## v1.2.0 · ฟีเจอร์ในรุ่นที่เผยแพร่
 

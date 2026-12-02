@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" role="img" aria-labelledby="title desc">
   <title id="title">เปิดและแก้ไขเอกสารจาก Google Drive และ OneDrive ใน Doc4Me</title>
-  <desc id="desc">เปิด File › Open แล้วเลือกผู้ให้บริการเพื่อเรียกดูไฟล์หรือวางลิงก์ ยืนยันตัวตนผ่านเบราว์เซอร์ด้วย PKCE เมื่อจำเป็น ดาวน์โหลดมาแก้ไขใน Doc4Me และบันทึกสำเนาในเครื่อง ไม่อัปโหลดกลับไปยังคลาวด์</desc>
+  <desc id="desc">เปิด File › Open แล้วเลือกผู้ให้บริการเพื่อเรียกดูไฟล์หรือวางลิงก์ ยืนยันตัวตนผ่านเบราว์เซอร์ด้วย PKCE เมื่อจำเป็น ดาวน์โหลดมาแก้ไขใน Doc4Me และบันทึกกลับไปยังไฟล์บนคลาวด์เดิม ส่วนไฟล์ .doc จะบันทึกเป็น .docx ในโฟลเดอร์เดียวกัน</desc>
   <defs>
     <!-- Design tokens from crates/ui-egui/src/theme.rs. -->
     <style>
@@ -109,14 +109,14 @@
     <rect x="744" y="118" width="192" height="184" rx="12" class="card"/>
     <rect x="756" y="130" width="168" height="30" rx="6" class="soft"/>
     <text x="766" y="150" class="step ink">04</text>
-    <text x="796" y="150" class="step">บันทึกสำเนา</text>
+    <text x="796" y="150" class="step">บันทึกกลับคลาวด์</text>
     <g transform="translate(805 174)">
       <rect width="70" height="70" rx="16" class="soft"/>
       <rect x="12" y="12" width="46" height="31" rx="4" class="line"/>
       <path d="M25 53 H45 M35 43 V53 M26 28 L33 35 L45 22" class="line"/>
     </g>
-    <text x="840" y="270" text-anchor="middle" class="label">สำเนาในเครื่อง</text>
-    <text x="840" y="289" text-anchor="middle" class="micro muted">ไม่อัปโหลดกลับคลาวด์</text>
+    <text x="840" y="270" text-anchor="middle" class="label">Drive / OneDrive</text>
+    <text x="840" y="289" text-anchor="middle" class="micro muted">บันทึกลงโฟลเดอร์เดิม</text>
   </g>
   <path d="M226 210 H242 M236 204 L242 210 L236 216 M498 210 H514 M508 204 L514 210 L508 216 M722 210 H738 M732 204 L738 210 L732 216" class="line"/>
 

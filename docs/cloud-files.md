@@ -8,6 +8,13 @@ The cloud link field accepts Google Drive file and Google Docs links, OneDrive s
 SharePoint-hosted OneDrive links. The provider browser lists up to 100 supported documents from
 the account's root folder. Use a share link for files in another folder or a shared folder.
 
+## Save changes
+
+Save writes `.docx` files back to the same file in Google Drive or OneDrive. Google Docs open as
+`.docx` in Doc4Me, then Save converts the uploaded Word document back into the same native Google
+Doc. A legacy `.doc` can be opened and edited, but Save creates a `.docx` copy in the same folder
+on either provider and leaves the `.doc` original untouched.
+
 ## Configure Google Drive
 
 1. In [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), enable the
@@ -32,13 +39,9 @@ warning until the OAuth app is published or your account is added as a test user
 5. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
 Doc4Me uses PKCE and the system browser. It lists, downloads, and saves `.docx` files in place.
-Saving a legacy `.doc` creates a `.docx` copy in the same folder and leaves the original untouched.
-Google Docs are opened as `.docx`; saving creates a `.docx` copy beside the native Google Doc,
-because Google Drive's file upload endpoint cannot replace native Google Workspace document
-content. OAuth access and refresh tokens stay in process memory and briefly appear in a private
-temporary curl config during each request; Doc4Me removes that config when the request ends.
-Tokens aren't saved in preferences and are discarded when you quit Doc4Me; reconnect after
-restarting the app.
+OAuth access and refresh tokens stay in process memory and briefly appear in a private temporary
+curl config during each request; Doc4Me removes that config when the request ends. Tokens aren't
+saved in preferences and are discarded when you quit Doc4Me; reconnect after restarting the app.
 
 ## Supported files
 
