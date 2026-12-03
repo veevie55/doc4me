@@ -80,6 +80,10 @@ def render_markdown(markdown: str) -> str:
             close_paragraph()
             close_list()
             blocks.append(f"<h2>{inline(line[3:])}</h2>")
+        elif line.startswith("### "):
+            close_paragraph()
+            close_list()
+            blocks.append(f"<h3>{inline(line[4:])}</h3>")
         elif line.startswith("- "):
             close_paragraph()
             if not in_list:
@@ -114,6 +118,7 @@ def document(title: str, description: str, content: str, other_policy: str) -> s
     article {{ padding: clamp(22px, 5vw, 48px); border: 1px solid #e0e3eb; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px #202b4410; }}
     h1 {{ margin: 0 0 1.3em; color: #171a22; font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.25; }}
     h2 {{ margin: 1.8em 0 .55em; color: #242a38; font-size: 1.2rem; line-height: 1.4; }}
+    h3 {{ margin: 1.35em 0 .45em; color: #303747; font-size: 1.05rem; line-height: 1.4; }}
     p, ul {{ margin: .8em 0; }}
     ul {{ padding-left: 1.5em; }}
     li + li {{ margin-top: .45em; }}
