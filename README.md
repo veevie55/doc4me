@@ -16,7 +16,7 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 **[เปิดใช้งาน Doc4Me บนเว็บ](https://veevie55.github.io/doc4me/)** · ไม่ต้องติดตั้งโปรแกรม · Rust + WebAssembly · สถานะ Alpha
 
-![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์ รวม Google Drive, OneDrive, OAuth, Privacy Policy และ Terms of Service](docs/images/doc4me-web-v1.2.1.png)
+![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์ รวม Google Drive, OneDrive, OAuth, WebGPU และ WebGL2](docs/images/doc4me-web-v1.2.1.png)
 
 [ซอร์สภาพ SVG](docs/images/doc4me-web-v1.2.1.svg) · [ซอร์ส Web App](apps/doc4me-web/) · [คู่มือเชื่อม Google Drive และ OneDrive](docs/cloud-files.md) · [workflow สำหรับเผยแพร่ GitHub Pages](https://github.com/veevie55/doc4me/actions/workflows/build-web-pages.yml)
 
