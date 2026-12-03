@@ -216,7 +216,7 @@
     <path d="M18 82H544" class="divider"/>
     <circle cx="24" cy="112" r="3.5" class="dot"/><text x="40" y="119" class="body">ประมวลผลเอกสารในเบราว์เซอร์</text>
     <circle cx="24" cy="151" r="3.5" class="dot"/><text x="40" y="158" class="body">OAuth token อยู่ในหน่วยความจำ</text>
-    <circle cx="24" cy="190" r="3.5" class="dot"/><text x="40" y="197" class="body">Cloud transfer สูงสุด 128 MiB</text>
+    <circle cx="24" cy="190" r="3.5" class="dot"/><text x="40" y="197" class="body">Terms of Service</text>
   </g>
 
   <g transform="translate(32 1304)">
