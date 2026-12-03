@@ -48,8 +48,11 @@ these workflow values and continues to use the client ID fields in **File › Op
 
 1. In [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), enable the
    Google Drive API for a project and configure the OAuth consent screen.
-2. Create an OAuth client with application type **Desktop app**.
-3. Copy the client ID into **File › Options › Trust Center › Google Drive OAuth client ID**.
+2. Create an OAuth client with application type **Desktop app**. This must be a separate client
+   from the **Web application** client used by the browser builds.
+3. Copy the **Desktop app** client ID into **File › Options › Trust Center › Google Drive OAuth
+   client ID**. Do not use the web client ID here: desktop sign-in sends a loopback redirect at
+   `http://127.0.0.1:<temporary-port>`.
 4. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
 Desktop requests `drive.readonly` to open files and the broader `drive` permission to save. It uses
@@ -78,10 +81,15 @@ When the access token expires, connect again from the web app.
 
 ## Configure OneDrive for desktop
 
-1. Register an app in [Microsoft Entra](https://entra.microsoft.com/) and copy its application
-   (client) ID.
-2. Under **Authentication**, add the **Mobile and desktop applications** platform, register
-   `http://localhost`, and enable **Allow public client flows**.
+The desktop app uses Microsoft's `/consumers` authority. Register the app for **Personal Microsoft
+accounts only** (`Consumer`); a `Consumer` app cannot use `/common` because that endpoint requires
+an audience of `All`.
+
+1. Register an app in [Microsoft Entra](https://entra.microsoft.com/) for personal Microsoft
+   accounts and copy its application (client) ID.
+2. Under **Authentication**, add the **Mobile and desktop applications** platform and register
+   `http://localhost`. Keep the existing SPA callback for the web build; the desktop app returns to
+   the loopback URI with a temporary port. Enable **Allow public client flows**.
 3. Add the client ID under **File › Options › Trust Center › OneDrive OAuth client ID**.
 4. In **API permissions**, add Microsoft Graph delegated `Files.Read` and `Files.ReadWrite`.
 5. Keep **Allow Doc4Me to use online services** on when opening a cloud file.

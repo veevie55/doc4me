@@ -21,6 +21,8 @@ const MAX_API_BYTES: u64 = 2 * 1024 * 1024;
 const OAUTH_TIMEOUT: Duration = Duration::from_secs(300);
 const GOOGLE_DOC: &str = "application/vnd.google-apps.document";
 const GOOGLE_DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MICROSOFT_AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+const MICROSOFT_TOKEN_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
 
 struct OAuthToken {
     access_token: String,
@@ -161,7 +163,7 @@ fn authorize(provider: CloudProvider, client_id: &str, write_access: bool) -> Re
     };
     let mut auth = Url::parse(match provider {
         CloudProvider::GoogleDrive => "https://accounts.google.com/o/oauth2/v2/auth",
-        CloudProvider::OneDrive => "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        CloudProvider::OneDrive => MICROSOFT_AUTHORIZE_URL,
     })
     .map_err(|e| format!("couldn't prepare OAuth sign-in: {e}"))?;
     {
@@ -317,7 +319,7 @@ fn refresh_access_token(provider: CloudProvider, client_id: &str, refresh_token:
 fn token_endpoint(provider: CloudProvider) -> &'static str {
     match provider {
         CloudProvider::GoogleDrive => "https://oauth2.googleapis.com/token",
-        CloudProvider::OneDrive => "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        CloudProvider::OneDrive => MICROSOFT_TOKEN_URL,
     }
 }
 
