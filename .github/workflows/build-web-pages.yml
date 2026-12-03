@@ -201,6 +201,7 @@ jobs:
           cp -- 'privacy policy.md' 'dist/web/privacy policy.md'
           cp -- 'terms of service.md' 'dist/web/terms of service.md'
           cp -- docs/images/doc4me-web-brand.png dist/web/doc4me-web-brand.png
+          cp -- google923cdbf43cd17f7a.html dist/web/google923cdbf43cd17f7a.html
 
       - name: Upload the Pages site artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
