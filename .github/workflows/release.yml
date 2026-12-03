@@ -10,20 +10,20 @@ on:
       file-name:
         description: 'Download file names: doc4me-<version>-..., doc4me-<version>-<commit>-..., doc4me-<commit>-... or doc4me-... (none)'
         type: choice
-        default: version
+        default: commit
         options:
+          - commit
           - version
           - version-commit
-          - commit
           - none
       about:
         description: 'Line under the name in About: Version <version> (<commit>), Version <version>, Commit <commit>, or nothing (none)'
         type: choice
-        default: version-commit
+        default: commit
         options:
-          - version-commit
-          - version
           - commit
+          - version
+          - version-commit
           - none
 permissions:
   contents: read
