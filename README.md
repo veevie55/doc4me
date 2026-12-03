@@ -40,7 +40,7 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 </details>
 
-**การตั้งค่า cloud:** GitHub Pages รับ public OAuth client ID ของ Google และ Microsoft จากช่อง `google_client_id` / `onedrive_client_id` ใน workflow **Build Web App on GitHub Pages** (หรือ repository Actions variables ตาม [คู่มือ](docs/cloud-files.md)) และฝังไว้เฉพาะ Pages build; web build แบบแยกยังตั้ง ID ใน **File › Options › Trust Center** ได้ตามเดิม เว็บจะขอสิทธิ์เมื่อเชื่อมต่อหรือบันทึก และเก็บ access token ในหน่วยความจำของหน้าเว็บเท่านั้น ความสามารถขึ้นกับสิทธิ์บัญชี เบราว์เซอร์ และรูปแบบไฟล์
+**การตั้งค่า cloud:** GitHub Pages รับ public OAuth client ID ของ Google และ Microsoft จากช่อง `google_client_id` / `onedrive_client_id` ใน workflow **Build Web App on GitHub Pages** (หรือ repository Actions variables ตาม [คู่มือ](docs/cloud-files.md)) และฝังไว้เฉพาะ Pages build; Trust Center บน Pages ไม่มีช่องกรอก client ID ส่วน web build แบบแยกยังตั้ง ID ใน **File › Options › Trust Center** ได้ตามเดิม เว็บจะขอสิทธิ์เมื่อเชื่อมต่อหรือบันทึก และเก็บ access token ในหน่วยความจำของหน้าเว็บเท่านั้น ความสามารถขึ้นกับสิทธิ์บัญชี เบราว์เซอร์ และรูปแบบไฟล์
 
 ## ไฮไลต์ v1.2.1
 

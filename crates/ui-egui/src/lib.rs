@@ -336,6 +336,10 @@ pub struct UiState {
     /// File › Options › Trust Center: the public OAuth client ID configured by the user for
     /// OneDrive. This is an identifier, never a client secret or access token.
     pub onedrive_client_id: String,
+    /// GitHub Pages supplies public cloud client IDs at build time, so the Trust Center doesn't
+    /// expose fields that could override the deployment's configured IDs.
+    #[serde(skip)]
+    pub cloud_client_ids_managed: bool,
     /// File › Options › General: ask once a day at start-up for newer Doc4Me releases.
     pub check_updates: bool,
     /// Whether the user has answered the one-time update-check permission prompt.
@@ -412,6 +416,7 @@ impl Default for UiState {
             online_services: true,
             google_drive_client_id: String::new(),
             onedrive_client_id: String::new(),
+            cloud_client_ids_managed: false,
             check_updates: false,
             update_asked: false,
             update_checked_on: String::new(),

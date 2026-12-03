@@ -36,8 +36,9 @@ secrets.
 - Required delegated Microsoft Graph scopes: `Files.Read` and `Files.ReadWrite`
 
 The Pages app starts with the configured IDs, and those build-time IDs take precedence over older
-client IDs saved in that browser. A separately built Web App does not receive these workflow values;
-configure its client IDs in **File › Options › Trust Center** as before.
+client IDs saved in that browser. Its Trust Center hides the client ID entry fields; update the
+workflow inputs or repository variables to change them. A separately built Web App does not receive
+these workflow values and continues to use the client ID fields in **File › Options › Trust Center**.
 
 ## Configure Google Drive for desktop
 
