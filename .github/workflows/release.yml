@@ -1,5 +1,5 @@
 name: Release
-run-name: "Release ${{ inputs.version }} · ${{ inputs.ref }}"
+run-name: "Release ${{ inputs.version }}"
 on:
   workflow_dispatch:
     inputs:
@@ -7,22 +7,6 @@ on:
         description: 'Version number, e.g. 1.2.0 or 1.2.0-rc.1 (tag v<version>; --version; About and file names as chosen)'
         required: true
         type: string
-      ref:
-        description: 'Source: main (latest code), or a full 40-character commit SHA, a tag or a branch'
-        required: true
-        type: string
-        default: main
-      windows:
-        description: 'Windows builds (MSI, portable ZIP each)'
-        type: choice
-        default: x86
-        options:
-          - x86
-          - none
-      linux:
-        description: 'Build Linux x86_64 (AppImage, DEB, RPM, tar.gz)'
-        type: boolean
-        default: true
       file-name:
         description: 'Download file names: doc4me-<version>-..., doc4me-<version>-<commit>-..., doc4me-<commit>-... or doc4me-... (none)'
         type: choice
@@ -41,11 +25,6 @@ on:
           - version
           - commit
           - none
-      replace-existing:
-        description: 'Replace an existing release for this version after all requested builds succeed'
-        required: false
-        type: boolean
-        default: true
 permissions:
   contents: read
 concurrency:
@@ -66,7 +45,7 @@ jobs:
       - name: Check out the selected source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.workflow_sha || inputs.ref }}
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
       - name: Check the version, the targets and that the tag is free
         id: check
@@ -74,11 +53,11 @@ jobs:
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
-          WINDOWS: ${{ inputs.windows }}
-          OTHER_TARGET: ${{ inputs.linux }}
+          WINDOWS: 'x64, x86'
+          OTHER_TARGET: true
           FILE_NAME: ${{ inputs.file-name }}
           ABOUT: ${{ inputs.about }}
-          REPLACE_EXISTING: ${{ inputs.replace-existing }}
+          REPLACE_EXISTING: true
         run: |
           version="${REQUESTED_VERSION#v}"
           semver='^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
@@ -87,8 +66,8 @@ jobs:
             echo '::error::version must look like 1.2.3 or 1.2.3-rc.1 (major and minor up to 255, patch up to 65535)'
             exit 1
           fi
-          case "$WINDOWS" in
-            'x86' | 'none') ;;
+          case "$WINDOWS" in 
+            'x86' | 'x64' | 'x86, x64' | 'none') ;;
             *) echo '::error::windows must be one of the listed choices'; exit 1 ;;
           esac
           if [ "$WINDOWS" = none ] && [ "$OTHER_TARGET" != true ]; then
@@ -131,8 +110,17 @@ jobs:
             "$tag" "$commit" "$WINDOWS" "$FILE_NAME" "$ABOUT" "$prerelease" "${CODE_SIGNING:-false}" >> "$GITHUB_STEP_SUMMARY"
   windows-x86:
     needs: prepare
-    if: contains(inputs.windows, 'x86')
+    if: contains('x86, x64', 'x86')
     uses: ./.github/workflows/build-windows-x86.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      file-name: ${{ inputs.file-name }}
+      about: ${{ inputs.about }}
+  windows-x64:
+    needs: prepare
+    if: contains('x86, x64', 'x64')
+    uses: ./.github/workflows/build-windows-x64.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -140,7 +128,7 @@ jobs:
       about: ${{ inputs.about }}
   linux:
     needs: prepare
-    if: inputs.linux
+    if: true
     uses: ./.github/workflows/build-linux.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
@@ -150,7 +138,7 @@ jobs:
   sign-windows:
     needs: [prepare, windows-x86]
     if: >-
-      !cancelled() && inputs.windows != 'none' && needs.prepare.result == 'success' &&
+      !cancelled() && needs.prepare.result == 'success' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     strategy:
       matrix:
@@ -231,8 +219,7 @@ jobs:
     needs: [prepare, windows-x86, linux, sign-windows]
     if: >-
       always() && needs.prepare.result == 'success' &&
-      (inputs.windows != 'none' || inputs.linux) &&
-      (inputs.windows == 'none' || needs.sign-windows.result == 'success') &&
+      needs.sign-windows.result == 'success' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -260,8 +247,8 @@ jobs:
         env:
           SHA: ${{ needs.prepare.outputs.sha }}
           VERSION: ${{ needs.prepare.outputs.version }}
-          WINDOWS: ${{ inputs.windows }}
-          LINUX: ${{ inputs.linux }}
+          WINDOWS: 'x86, x64'
+          LINUX: true
         run: |
           mkdir -p release
           targets=()
@@ -344,7 +331,7 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
-          REPLACE_EXISTING: ${{ inputs.replace-existing }}
+          REPLACE_EXISTING: true
         run: |
           flags=(--latest)
           if [ "$PRERELEASE" = true ]; then flags=(--prerelease --latest=false); fi
