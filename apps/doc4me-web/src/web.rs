@@ -224,17 +224,22 @@ fn services(inbox: Inbox, ctx: egui::Context, dirty: Rc<Cell<bool>>, saves: Asyn
 /// Keep only the public client IDs and online-services preference between browser visits. OAuth
 /// access tokens stay in memory and are deliberately absent from this browser storage record.
 fn restore_cloud_settings(app: &mut WordApp) -> String {
-    // Only the GitHub Pages workflow supplies these build-time defaults; standalone Web App builds
-    // keep both IDs empty and continue to accept IDs from the Trust Center.
+    // The GitHub Pages workflow's configured IDs are authoritative so an old browser preference
+    // cannot silently select a different Entra/Google application. Standalone Web App builds leave
+    // these empty and continue to restore IDs entered in the Trust Center.
     app.ui.google_drive_client_id = PAGES_GOOGLE_CLIENT_ID.to_string();
     app.ui.onedrive_client_id = PAGES_ONEDRIVE_CLIENT_ID.to_string();
     let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten()) else { return String::new() };
     let Ok(Some(saved)) = storage.get_item(CLOUD_SETTINGS_KEY) else { return String::new() };
     if let Ok(value) = serde_json::from_str::<serde_json::Value>(&saved) {
-        if let Some(client_id) = value.get("googleClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty()) {
+        if PAGES_GOOGLE_CLIENT_ID.is_empty()
+            && let Some(client_id) = value.get("googleClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty())
+        {
             app.ui.google_drive_client_id = client_id.to_string();
         }
-        if let Some(client_id) = value.get("onedriveClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty()) {
+        if PAGES_ONEDRIVE_CLIENT_ID.is_empty()
+            && let Some(client_id) = value.get("onedriveClientId").and_then(serde_json::Value::as_str).filter(|id| !id.trim().is_empty())
+        {
             app.ui.onedrive_client_id = client_id.to_string();
         }
         app.ui.online_services = value.get("onlineServices").and_then(serde_json::Value::as_bool).unwrap_or(true);

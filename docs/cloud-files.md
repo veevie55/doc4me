@@ -35,9 +35,9 @@ secrets.
 - Microsoft SPA redirect URI: `https://veevie55.github.io/doc4me/oauth-callback.html`
 - Required delegated Microsoft Graph scopes: `Files.Read` and `Files.ReadWrite`
 
-The Pages app starts with the configured IDs. A separately built Web App does not receive these
-workflow values; configure its client IDs in **File › Options › Trust Center**. Client IDs already
-saved in that browser can override the Pages defaults.
+The Pages app starts with the configured IDs, and those build-time IDs take precedence over older
+client IDs saved in that browser. A separately built Web App does not receive these workflow values;
+configure its client IDs in **File › Options › Trust Center** as before.
 
 ## Configure Google Drive for desktop
 
