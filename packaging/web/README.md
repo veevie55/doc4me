@@ -17,8 +17,9 @@ script copies their embedded license notices into the site root, so they are inc
 the ZIP and the GitHub Pages artifact.
 
 There is no server-side code. Upload the folder's contents anywhere that serves static files. The
-web build uses Google Identity Services for Drive and Microsoft Graph with PKCE for OneDrive; set
-up the platform-specific OAuth clients and callback URI described in [cloud-files.md](../../docs/cloud-files.md).
+web build uses Google Identity Services for Drive and Microsoft Graph with PKCE and the `/consumers`
+authority for OneDrive; set up the platform-specific OAuth clients and callback URI described in
+[cloud-files.md](../../docs/cloud-files.md).
 
 ## GitHub Pages
 

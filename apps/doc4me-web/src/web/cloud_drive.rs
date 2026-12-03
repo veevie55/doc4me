@@ -19,6 +19,8 @@ const MAX_API_BYTES: u64 = 2 * 1024 * 1024;
 const GOOGLE_DOC: &str = "application/vnd.google-apps.document";
 const GOOGLE_DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const CALLBACK_FILE: &str = "oauth-callback.html";
+const MICROSOFT_AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+const MICROSOFT_TOKEN_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
 
 #[derive(Clone)]
 struct OAuthToken {
@@ -311,8 +313,7 @@ fn begin_microsoft_auth(client_id: &str, write_access: bool) -> Result<Microsoft
     let state = random_url_token(32)?;
     let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(verifier.as_bytes()));
     let scope = if write_access { "https://graph.microsoft.com/Files.ReadWrite" } else { "https://graph.microsoft.com/Files.Read" };
-    let mut auth_url =
-        Url::parse("https://login.microsoftonline.com/common/oauth2/v2.0/authorize").map_err(|_| "The Microsoft sign-in URL is invalid.")?;
+    let mut auth_url = Url::parse(MICROSOFT_AUTHORIZE_URL).map_err(|_| "The Microsoft sign-in URL is invalid.")?;
     auth_url
         .query_pairs_mut()
         .append_pair("client_id", client_id)
@@ -344,7 +345,7 @@ async fn finish_microsoft_auth(auth: MicrosoftAuth) -> Result<OAuthToken, String
     ]);
     let response = request(
         "POST",
-        "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        MICROSOFT_TOKEN_URL,
         &[("Content-Type".into(), "application/x-www-form-urlencoded".into()), ("Accept".into(), "application/json".into())],
         Some(body.into_bytes()),
         MAX_API_BYTES,

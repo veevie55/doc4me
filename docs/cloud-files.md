@@ -35,6 +35,10 @@ secrets.
 - Microsoft SPA redirect URI: `https://veevie55.github.io/doc4me/oauth-callback.html`
 - Required delegated Microsoft Graph scopes: `Files.Read` and `Files.ReadWrite`
 
+The web flow uses Microsoft's `/consumers` authority, so configure the Entra app for **Personal
+Microsoft accounts only** (`Consumer`). The `/common` authority requires an app audience of `All`;
+using it with a `Consumer` app causes Microsoft sign-in to fail.
+
 The Pages app starts with the configured IDs, and those build-time IDs take precedence over older
 client IDs saved in that browser. Its Trust Center hides the client ID entry fields; update the
 workflow inputs or repository variables to change them. A separately built Web App does not receive
@@ -88,11 +92,13 @@ are discarded when you quit Doc4Me; reconnect after restarting.
 
 ## Configure OneDrive for the web app
 
-The web app uses Microsoft Graph's authorization-code flow with PKCE. Register it as a
-**Single-page application (SPA)** so the browser can redeem the code without a client secret.
+The web app uses Microsoft Graph's authorization-code flow with PKCE and the `/consumers`
+authority. Register it as a **Single-page application (SPA)** and select **Personal Microsoft
+accounts only** (`Consumer`) so the authority matches the app's audience. The browser redeems the
+code without a client secret.
 
-1. Register an app in Microsoft Entra. Choose an account type that includes the Microsoft accounts
-   you want to support.
+1. Register an app in Microsoft Entra. Choose **Personal Microsoft accounts only** as the supported
+   account type. This matches the web app's `/consumers` authority.
 2. Under **Authentication**, add a **Single-page application** platform and register this callback
    for GitHub Pages:
    `https://veevie55.github.io/doc4me/oauth-callback.html`
