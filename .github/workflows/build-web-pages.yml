@@ -197,6 +197,7 @@ jobs:
           printf '%s\n' "${{ steps.source.outputs.sha }}" > dist/web/SOURCE_COMMIT.txt
           touch dist/web/.nojekyll
           bash packaging/web/package.sh --skip-build
+          python3 tools/render_web_policies.py
           cp -- 'privacy policy.md' 'dist/web/privacy policy.md'
           cp -- 'terms of service.md' 'dist/web/terms of service.md'
 

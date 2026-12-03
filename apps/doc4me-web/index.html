@@ -10,13 +10,22 @@
   <script defer src="https://accounts.google.com/gsi/client"></script>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #e6e6e6; }
-    #doc4me_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    #doc4me_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    #doc4me_canvas { position: absolute; inset: 0 0 32px; width: 100%; height: calc(100% - 32px); display: block; }
+    #doc4me_loading { position: absolute; inset: 0 0 32px; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #555; font: 14px system-ui, sans-serif; pointer-events: none; }
+    #doc4me_legal { position: absolute; z-index: 2; inset: auto 0 0; height: 32px; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0 12px;
+      border-top: 1px solid #d8dbe2; background: #f6f7fa; font: 12px system-ui, sans-serif; }
+    #doc4me_legal a { color: #2849a8; text-decoration: underline; text-underline-offset: 2px; }
+    #doc4me_legal a:focus-visible { outline: 2px solid #2849a8; outline-offset: 2px; }
   </style>
 </head>
 <body>
   <canvas id="doc4me_canvas"></canvas>
   <div id="doc4me_loading">Loading Doc4Me&hellip;</div>
+  <footer id="doc4me_legal" aria-label="Legal information">
+    <a href="./privacy-policy.html">Privacy Policy</a>
+    <a href="./terms-of-service.html">Terms of Service</a>
+  </footer>
 </body>
 </html>
