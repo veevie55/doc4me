@@ -787,8 +787,8 @@ fn trust_center(app: &mut WordApp, ui: &mut Ui) {
         "Online Pictures (Openverse), Translate (MyMemory or your LibreTranslate server), Get Add-ins, Dictate's speech model, and Google Drive and OneDrive connect only when you use them. Turned off, Doc4Me makes no connection of its own.",
     );
     ui.add_space(10.0);
-    if app.ui.cloud_client_ids_managed {
-        note(ui, "Google Drive and OneDrive OAuth client IDs are configured through the GitHub Pages workflow or repository variables.");
+    if app.ui.google_drive_client_id_managed {
+        note(ui, "The Google Drive OAuth client ID is configured by this build.");
     } else {
         ui.label(tl!("Google Drive OAuth client ID"));
         ui.text_edit_singleline(&mut app.ui.google_drive_client_id);
@@ -797,7 +797,11 @@ fn trust_center(app: &mut WordApp, ui: &mut Ui) {
         } else {
             ui.hyperlink_to(tl!("Set up a Google desktop OAuth client"), "https://console.cloud.google.com/apis/credentials");
         }
-        ui.add_space(8.0);
+    }
+    ui.add_space(8.0);
+    if app.ui.onedrive_client_id_managed {
+        note(ui, "The OneDrive OAuth client ID is configured by this build.");
+    } else {
         ui.label(tl!("OneDrive OAuth client ID"));
         ui.text_edit_singleline(&mut app.ui.onedrive_client_id);
         if cfg!(target_arch = "wasm32") {

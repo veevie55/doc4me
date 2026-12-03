@@ -27,7 +27,7 @@ secret. Register the Google client as a **Web application** and the Microsoft cl
 **Single-page application (SPA)** using the origins and callback below. Then run **Build Web App on
 GitHub Pages** from `main` and fill in `google_client_id` and `onedrive_client_id`. The workflow
 embeds these IDs only in the Pages artifact. To reuse them on later runs, add repository Actions
-variables named `DOC4ME_GOOGLE_DRIVE_CLIENT_ID` and `DOC4ME_ONEDRIVE_CLIENT_ID`; workflow inputs
+variables named `DOC4ME_WEB_GOOGLE_DRIVE_CLIENT_ID` and `DOC4ME_ONEDRIVE_CLIENT_ID`; workflow inputs
 override those variables. These IDs are public and appear in the built web app. Never enter client
 secrets.
 
@@ -51,8 +51,10 @@ these workflow values and continues to use the client ID fields in **File › Op
 2. Create an OAuth client with application type **Desktop app**. This must be a separate client
    from the **Web application** client used by the browser builds.
 3. Copy the **Desktop app** client ID into **File › Options › Trust Center › Google Drive OAuth
-   client ID**. Do not use the web client ID here: desktop sign-in sends a loopback redirect at
-   `http://127.0.0.1:<temporary-port>`.
+   client ID**, or configure it as the `DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_ID` repository variable
+   and select **repository-variable** in the Release workflow. A Release can also take the public ID
+   directly as an input. Do not use the web client ID here: desktop sign-in sends a loopback redirect
+   at `http://127.0.0.1:<temporary-port>`.
 4. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
 Desktop requests `drive.readonly` to open files and the broader `drive` permission to save. It uses
@@ -90,7 +92,10 @@ an audience of `All`.
 2. Under **Authentication**, add the **Mobile and desktop applications** platform and register
    `http://localhost`. Keep the existing SPA callback for the web build; the desktop app returns to
    the loopback URI with a temporary port. Enable **Allow public client flows**.
-3. Add the client ID under **File › Options › Trust Center › OneDrive OAuth client ID**.
+3. Add the client ID under **File › Options › Trust Center › OneDrive OAuth client ID**, or pass it
+   directly in the Release workflow. When the same Entra app is configured for both SPA and mobile
+   and desktop redirect platforms, its `DOC4ME_ONEDRIVE_CLIENT_ID` repository variable can be selected
+   there as well.
 4. In **API permissions**, add Microsoft Graph delegated `Files.Read` and `Files.ReadWrite`.
 5. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 

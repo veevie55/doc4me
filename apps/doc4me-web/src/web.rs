@@ -227,7 +227,8 @@ fn restore_cloud_settings(app: &mut WordApp) -> String {
     // The GitHub Pages workflow's configured IDs are authoritative so an old browser preference
     // cannot silently select a different Entra/Google application. Standalone Web App builds leave
     // these empty and continue to restore IDs entered in the Trust Center.
-    app.ui.cloud_client_ids_managed = !PAGES_GOOGLE_CLIENT_ID.is_empty() && !PAGES_ONEDRIVE_CLIENT_ID.is_empty();
+    app.ui.google_drive_client_id_managed = !PAGES_GOOGLE_CLIENT_ID.is_empty();
+    app.ui.onedrive_client_id_managed = !PAGES_ONEDRIVE_CLIENT_ID.is_empty();
     app.ui.google_drive_client_id = PAGES_GOOGLE_CLIENT_ID.to_string();
     app.ui.onedrive_client_id = PAGES_ONEDRIVE_CLIENT_ID.to_string();
     let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten()) else { return String::new() };

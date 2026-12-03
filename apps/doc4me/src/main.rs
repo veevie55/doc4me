@@ -34,6 +34,15 @@ use doc4me_ui_egui::{
     window_geometry::{MIN_SIZE, WindowGeometry, take_rescue},
 };
 
+const DESKTOP_GOOGLE_CLIENT_ID: &str = match option_env!("DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_ID") {
+    Some(value) => value,
+    None => "",
+};
+const DESKTOP_ONEDRIVE_CLIENT_ID: &str = match option_env!("DOC4ME_DESKTOP_ONEDRIVE_CLIENT_ID") {
+    Some(value) => value,
+    None => "",
+};
+
 /// State owned by the native app shell.
 struct App {
     word: WordApp,
@@ -447,6 +456,7 @@ fn main() -> eframe::Result {
             let mut app = WordApp::new(session, services(file_dialog, &cc.egui_ctx));
             app.tell_about_font_downloads();
             load_prefs(&mut app);
+            apply_built_cloud_client_ids(&mut app);
             if !sample && app.session.prefs.region.is_some() {
                 let doc = app.session.blank_document();
                 app.session.set_document(doc);
@@ -485,4 +495,15 @@ fn main() -> eframe::Result {
             }))
         }),
     )
+}
+
+fn apply_built_cloud_client_ids(app: &mut WordApp) {
+    if !DESKTOP_GOOGLE_CLIENT_ID.is_empty() {
+        app.ui.google_drive_client_id = DESKTOP_GOOGLE_CLIENT_ID.to_string();
+        app.ui.google_drive_client_id_managed = true;
+    }
+    if !DESKTOP_ONEDRIVE_CLIENT_ID.is_empty() {
+        app.ui.onedrive_client_id = DESKTOP_ONEDRIVE_CLIENT_ID.to_string();
+        app.ui.onedrive_client_id_managed = true;
+    }
 }

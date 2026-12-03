@@ -135,13 +135,19 @@ starts only from **Run workflow** (keep **Use workflow from: main**). Its form:
 | **pages** | Build and deploy the Web App to GitHub Pages. Select **web** for a downloadable ZIP in the Release. If **sign** is enabled, Pages waits for the signing jobs, including their credential checks. |
 | **file-name** | As in the table above; default `version`. |
 | **about** | As in the table above; default `version-commit`. |
+| **google-drive-client-id-source** | `input`, `repository-variable` (`DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_ID`), or `none`. `none` keeps the Google Drive client ID field and setup link visible in Trust Center. |
+| **google-drive-client-id** | Public Google Desktop app client ID, used when the source is `input`. |
+| **onedrive-client-id-source** | `input`, `repository-variable` (`DOC4ME_ONEDRIVE_CLIENT_ID`), or `none`. `none` keeps the OneDrive client ID field and setup link visible in Trust Center. |
+| **onedrive-client-id** | Public Microsoft client ID, used when the source is `input`. |
 | **sign** | Sign selected Windows and macOS packages where credentials are configured. Defaults to off. To enable it, choose **Use workflow from: main**, enter `main` under **ref**, and select at least one Windows or macOS build. |
 
 A version with a pre-release part (`1.2.0-rc.1`, the text after `-`) is published as a **pre-release**;
 a plain `1.2.0` becomes the latest release (semantic versioning, instead of a separate field).
 
-The run calls the chosen platform workflows above (`workflow_call`) with the resolved SHA, the
-version and the file-name and about choices, so each package carries the version in its `--version` and installer fields, and its file names and About dialog are as chosen.
+The run calls the chosen platform workflows above (`workflow_call`) with the resolved SHA, version,
+file-name and About choices, and selected public OAuth client IDs. A supplied or selected ID is
+embedded in each desktop build and hides that provider's ID field and setup link in Trust Center;
+select `none` to leave its field and setup link available.
 
 Leave **sign** off to publish unsigned Windows packages and ad-hoc signed macOS packages without
 notarization. With **sign** on, a platform with missing required credentials uses those same build
