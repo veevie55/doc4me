@@ -235,13 +235,36 @@ fn accept_callback(listener: &TcpListener, expected_state: &str) -> Result<Optio
         Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(None),
         Err(e) => return Err(format!("OAuth callback failed: {e}")),
     };
-    stream.set_read_timeout(Some(Duration::from_secs(3))).ok();
-    let mut request = [0u8; 16 * 1024];
-    let count = match stream.read(&mut request) {
-        Ok(count) => count,
-        Err(e) => return Err(format!("couldn't read the OAuth callback: {e}")),
-    };
-    let request = String::from_utf8_lossy(&request[..count]);
+    // On Windows, an accepted socket can inherit the listener's non-blocking mode. Read the
+    // callback on a blocking stream with a timeout, and collect the full HTTP header: the browser
+    // may deliver it in more than one packet.
+    stream
+        .set_nonblocking(false)
+        .map_err(|e| format!("couldn't prepare the OAuth callback: {e}"))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(|e| format!("couldn't set the OAuth callback timeout: {e}"))?;
+    let mut request = Vec::with_capacity(2048);
+    let mut chunk = [0u8; 2048];
+    loop {
+        let count = match stream.read(&mut chunk) {
+            Ok(count) => count,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(format!("couldn't read the OAuth callback: {e}")),
+        };
+        if count == 0 {
+            break;
+        }
+        if request.len() + count > 16 * 1024 {
+            reply_to_browser(&mut stream, false);
+            return Err("OAuth callback request was too large.".into());
+        }
+        request.extend_from_slice(&chunk[..count]);
+        if request.windows(4).any(|window| window == b"\r\n\r\n") {
+            break;
+        }
+    }
+    let request = String::from_utf8_lossy(&request);
     let target = request.lines().next().and_then(|line| line.split_whitespace().nth(1)).unwrap_or("");
     let callback = match Url::parse(&format!("http://localhost{target}")) {
         Ok(url) if url.path() == "/" => url,
