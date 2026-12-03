@@ -374,8 +374,12 @@ async fn wait_for_oauth_reply(popup: &web_sys::Window, origin: &str, expected_st
             *received.borrow_mut() = Some(Err("OAuth state validation failed. Try signing in again.".into()));
             return;
         }
-        if let Some(error) = string_property(&data, "error").ok().flatten() {
-            let detail = string_property(&data, "error_description").ok().flatten().unwrap_or(error);
+        if let Some(error) = string_property(&data, "error").ok().flatten().filter(|error| !error.trim().is_empty()) {
+            let detail = string_property(&data, "error_description")
+                .ok()
+                .flatten()
+                .filter(|detail| !detail.trim().is_empty())
+                .unwrap_or(error);
             *received.borrow_mut() = Some(Err(format!("Microsoft sign-in failed: {}", detail.chars().take(240).collect::<String>())));
             return;
         }

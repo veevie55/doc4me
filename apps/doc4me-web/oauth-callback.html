@@ -23,8 +23,8 @@
         source: "doc4me-oauth-callback",
         state: query.get("state") || "",
         code: query.get("code") || "",
-        error: query.get("error") || "",
-        error_description: query.get("error_description") || ""
+        error: query.get("error") || undefined,
+        error_description: query.get("error_description") || undefined
       };
       history.replaceState(null, "", location.pathname);
       const status = document.getElementById("status");
