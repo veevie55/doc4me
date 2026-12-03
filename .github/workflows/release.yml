@@ -216,7 +216,7 @@ jobs:
           overwrite: true
           retention-days: 14
   publish:
-    needs: [prepare, windows-x86, linux, sign-windows]
+    needs: [prepare, windows-x86, windows-x64, linux, sign-windows]
     if: >-
       always() && needs.prepare.result == 'success' &&
       needs.sign-windows.result == 'success' &&
