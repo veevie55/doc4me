@@ -16,11 +16,11 @@ Doc4Me ยังอยู่ในระยะ **alpha**
 
 **[เปิดใช้งาน Doc4Me บนเว็บ](https://veevie55.github.io/doc4me/)** · ไม่ต้องติดตั้งโปรแกรม · Rust + WebAssembly · สถานะ Alpha
 
-![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์ รวม OAuth สำหรับ Google Drive และ OneDrive บน GitHub Pages](docs/images/doc4me-web-v1.2.1.png)
+![Doc4Me Web v1.2.1 — สรุป 12 หมวดฟีเจอร์ รวม Google Drive, OneDrive, OAuth, Privacy Policy และ Terms of Service](docs/images/doc4me-web-v1.2.1.png)
 
 [ซอร์สภาพ SVG](docs/images/doc4me-web-v1.2.1.svg) · [ซอร์ส Web App](apps/doc4me-web/) · [คู่มือเชื่อม Google Drive และ OneDrive](docs/cloud-files.md) · [workflow สำหรับเผยแพร่ GitHub Pages](https://github.com/veevie55/doc4me/actions/workflows/build-web-pages.yml)
 
-เว็บแอปทำงานในเบราว์เซอร์และแก้ไขเอกสารได้ เปิดไฟล์จากเครื่องหรือ Google Drive/OneDrive แล้วบันทึกกลับ cloud ได้เมื่อบัญชีอนุญาต ใช้ฟอนต์ไทย 49 แบบที่รวมใน build และเผยแพร่เป็น static site บน GitHub Pages
+เว็บแอปทำงานในเบราว์เซอร์และแก้ไขเอกสารได้ เปิดไฟล์จากเครื่องหรือ Google Drive/OneDrive แล้วบันทึกกลับ cloud ได้เมื่อบัญชีอนุญาต ใช้ฟอนต์ไทย 49 แบบที่รวมใน build โดย public OAuth client IDs มาจาก GitHub Pages workflow/Repository Variables หน้าเว็บเผยแพร่ Privacy Policy และ Terms of Service
 
 <details>
 <summary><b>ความสามารถเฉพาะ Web App</b></summary>
