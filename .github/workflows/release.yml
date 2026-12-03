@@ -53,7 +53,7 @@ jobs:
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
-          WINDOWS: 'x64, x86'
+          WINDOWS: 'x86, x64'
           OTHER_TARGET: true
           FILE_NAME: ${{ inputs.file-name }}
           ABOUT: ${{ inputs.about }}
@@ -136,7 +136,7 @@ jobs:
       file-name: ${{ inputs.file-name }}
       about: ${{ inputs.about }}
   sign-windows:
-    needs: [prepare, windows-x86]
+    needs: [prepare, windows-x86, windows-x64]
     if: >-
       !cancelled() && needs.prepare.result == 'success' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
