@@ -814,7 +814,7 @@ fn trust_center(app: &mut WordApp, ui: &mut Ui) {
             ui.hyperlink_to(tl!("Set up a Microsoft desktop app"), "https://entra.microsoft.com/");
             note(
                 ui,
-                "Use a public desktop app registration and PKCE. Doc4Me does not use a client secret. OAuth tokens stay in memory and in a private, temporary curl config that is removed after each request; tokens aren't saved in preferences. Saving asks for write access (Google Drive: drive; OneDrive: Files.ReadWrite). Doc4Me uses it to save the document you choose.",
+                "Use a public desktop app registration and PKCE. Google may require its Desktop app client secret during token exchange; if configured, it is included in the built app as a public, extractable value and is not saved in preferences. OAuth tokens stay in memory and in a private, temporary curl config that is removed after each request; tokens aren't saved in preferences. Saving asks for write access (Google Drive: drive; OneDrive: Files.ReadWrite). Doc4Me uses it to save the document you choose.",
             );
         }
     }

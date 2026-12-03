@@ -58,9 +58,13 @@ these workflow values and continues to use the client ID fields in **File › Op
 4. Keep **Allow Doc4Me to use online services** on when opening a cloud file.
 
 Desktop requests `drive.readonly` to open files and the broader `drive` permission to save. It uses
-PKCE with Google's desktop loopback redirect and doesn't need the generated client secret. The
-first connection may show an unverified-app notice until the OAuth app is published or your
-account is added as a test user.
+PKCE with Google's desktop loopback redirect. Google's documentation marks the Desktop app client
+secret optional, but some Google token endpoint responses require it. If the response says
+`client_secret is missing`, add the Desktop app's generated client secret as the repository Actions
+secret `DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET` before building. It is compiled into the desktop
+binary and is public/extractable by design; do not use a Web application client secret. The secret
+and OAuth tokens are never saved in preferences. The first connection may show an unverified-app
+notice until the OAuth app is published or your account is added as a test user.
 
 ## Configure Google Drive for the web app
 

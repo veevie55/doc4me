@@ -189,6 +189,8 @@ jobs:
       about: ${{ inputs.about }}
       google-client-id: ${{ needs.prepare.outputs.google-client-id }}
       onedrive-client-id: ${{ needs.prepare.outputs.onedrive-client-id }}
+    secrets:
+      google_client_secret: ${{ secrets.DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET }}
   windows-x64:
     needs: prepare
     if: contains('x86, x64', 'x64')
@@ -200,6 +202,8 @@ jobs:
       about: ${{ inputs.about }}
       google-client-id: ${{ needs.prepare.outputs.google-client-id }}
       onedrive-client-id: ${{ needs.prepare.outputs.onedrive-client-id }}
+    secrets:
+      google_client_secret: ${{ secrets.DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET }}
   linux:
     needs: prepare
     if: true
@@ -211,6 +215,8 @@ jobs:
       about: ${{ inputs.about }}
       google-client-id: ${{ needs.prepare.outputs.google-client-id }}
       onedrive-client-id: ${{ needs.prepare.outputs.onedrive-client-id }}
+    secrets:
+      google_client_secret: ${{ secrets.DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET }}
   sign-windows:
     needs: [prepare, windows-x86, windows-x64]
     if: >-

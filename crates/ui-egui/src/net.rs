@@ -20,6 +20,9 @@ pub struct FetchRequest {
     /// Additional HTTP headers. The desktop host keeps these out of the curl command line because
     /// OAuth bearer tokens must not be visible in process listings.
     pub headers: Vec<(String, String)>,
+    /// Return HTTP error response bodies to the caller instead of asking curl to suppress them.
+    /// OAuth token endpoints return useful JSON diagnostics this way.
+    pub capture_http_errors: bool,
     /// The most bytes taken: a longer answer is an error.
     pub max_bytes: u64,
     /// Desktop: write the answer to this file instead of handing it over (large downloads);
@@ -40,11 +43,21 @@ pub enum HttpMethod {
 impl FetchRequest {
     /// GET `url`, at most `max_bytes`.
     pub fn get(url: impl Into<String>, max_bytes: u64) -> FetchRequest {
-        FetchRequest { url: url.into(), method: HttpMethod::Get, body: None, headers: Vec::new(), max_bytes, to_file: None, progress: None }
+        FetchRequest {
+            url: url.into(),
+            method: HttpMethod::Get,
+            body: None,
+            headers: Vec::new(),
+            capture_http_errors: false,
+            max_bytes,
+            to_file: None,
+            progress: None,
+        }
     }
 }
 
-/// The host's answer: the body of a successful (2xx) answer, or why there is none.
+/// The host's response body, or the transport error. Requests can opt to receive HTTP error
+/// response bodies so the caller can parse a provider's structured error.
 pub type FetchAnswer = Result<Vec<u8>, String>;
 
 /// Whether `url` may be requested: `https` only, no spaces or control characters, a host.

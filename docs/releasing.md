@@ -149,6 +149,11 @@ file-name and About choices, and selected public OAuth client IDs. A supplied or
 embedded in each desktop build and hides that provider's ID field and setup link in Trust Center;
 select `none` to leave its field and setup link available.
 
+If configured, the repository Actions secret `DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET` is passed
+to desktop builds for Google's token exchange. Google documents this secret as optional, but some
+token endpoint responses require it. A Desktop app secret is public and extractable from the
+distributed binary; never use a Web application client secret here.
+
 Leave **sign** off to publish unsigned Windows packages and ad-hoc signed macOS packages without
 notarization. With **sign** on, a platform with missing required credentials uses those same build
 artifacts. The Actions run and Release notes identify which platform was skipped. The workflow

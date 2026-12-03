@@ -57,10 +57,11 @@ fn curl() -> Option<PathBuf> {
 /// The arguments for `req` (the address comes last, after `--`, so it can't be read as an option).
 #[cfg(test)]
 fn args(req: &FetchRequest) -> Vec<String> {
-    let mut a: Vec<String> = [
-        "--silent",
-        "--show-error",
-        "--fail",
+    let mut options = vec!["--silent", "--show-error"];
+    if !req.capture_http_errors {
+        options.push("--fail");
+    }
+    options.extend([
         "--location",
         "--max-redirs",
         "5",
@@ -72,9 +73,8 @@ fn args(req: &FetchRequest) -> Vec<String> {
         "20",
         "--max-time",
         MAX_SECONDS,
-    ]
-    .map(str::to_string)
-    .to_vec();
+    ]);
+    let mut a = options.into_iter().map(str::to_string).collect::<Vec<_>>();
     a.extend(["--max-filesize".into(), req.max_bytes.to_string()]);
     a.extend([
         "--user-agent".into(),
@@ -119,7 +119,10 @@ fn curl_config(req: &FetchRequest) -> Result<CurlConfig, String> {
     }
     let user_agent = format!("Doc4Me/{} (+https://github.com/chatraweechai/doc4me)", doc4me_engine::build_info::version_or_commit());
     let follows_redirects = !req.headers.iter().any(|(name, _)| name.eq_ignore_ascii_case("authorization"));
-    let mut config = String::from("silent\nshow-error\nfail\n");
+    let mut config = String::from("silent\nshow-error\n");
+    if !req.capture_http_errors {
+        config.push_str("fail\n");
+    }
     if follows_redirects {
         config.push_str("location\n");
     }

@@ -1,5 +1,6 @@
 //! Google Drive and OneDrive access for File › Open. OAuth uses the system browser, a loopback
-//! callback and PKCE. The user supplies public client IDs; no client secret or token is saved.
+//! callback and PKCE. The user supplies public client IDs; OAuth values aren't persisted in
+//! preferences. A Google Desktop client secret may be included at build time for token exchange.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -19,6 +20,10 @@ use url::Url;
 const MAX_DOCUMENT_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_API_BYTES: u64 = 2 * 1024 * 1024;
 const OAUTH_TIMEOUT: Duration = Duration::from_secs(300);
+const GOOGLE_CLIENT_SECRET: &str = match option_env!("DOC4ME_DESKTOP_GOOGLE_DRIVE_CLIENT_SECRET") {
+    Some(value) => value,
+    None => "",
+};
 const GOOGLE_DOC: &str = "application/vnd.google-apps.document";
 const GOOGLE_DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MICROSOFT_AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
@@ -319,6 +324,9 @@ fn exchange_code(
         ("grant_type", "authorization_code"),
         ("redirect_uri", redirect_uri),
     ];
+    if provider == CloudProvider::GoogleDrive && !GOOGLE_CLIENT_SECRET.is_empty() {
+        fields.push(("client_secret", GOOGLE_CLIENT_SECRET));
+    }
     if provider == CloudProvider::OneDrive {
         fields.push(("scope", scope));
     }
@@ -328,6 +336,9 @@ fn exchange_code(
 
 fn refresh_access_token(provider: CloudProvider, client_id: &str, refresh_token: &str, scope: &str) -> Result<OAuthToken, String> {
     let mut fields = vec![("client_id", client_id), ("refresh_token", refresh_token), ("grant_type", "refresh_token")];
+    if provider == CloudProvider::GoogleDrive && !GOOGLE_CLIENT_SECRET.is_empty() {
+        fields.push(("client_secret", GOOGLE_CLIENT_SECRET));
+    }
     if provider == CloudProvider::OneDrive {
         fields.push(("scope", scope));
     }
@@ -354,6 +365,7 @@ fn post_form(endpoint: &str, fields: &[(&str, &str)]) -> Result<Value, String> {
     let mut request = FetchRequest::get(endpoint, MAX_API_BYTES);
     request.method = HttpMethod::Post;
     request.body = Some(("application/x-www-form-urlencoded".into(), form.finish().into_bytes()));
+    request.capture_http_errors = true;
     request.headers.push(("Accept".into(), "application/json".into()));
     let bytes = crate::fetch::fetch(&request).map_err(|e| format!("OAuth token request failed: {e}"))?;
     let value: Value = serde_json::from_slice(&bytes).map_err(|e| format!("OAuth returned an unreadable response: {e}"))?;
