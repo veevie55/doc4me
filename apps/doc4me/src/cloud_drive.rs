@@ -241,13 +241,14 @@ fn accept_callback(listener: &TcpListener, expected_state: &str) -> Result<Optio
         Err(e) => return Err(format!("OAuth callback failed: {e}")),
     };
     // On Windows, an accepted socket can inherit the listener's non-blocking mode. Read the
-    // callback on a blocking stream with a timeout, and collect the full HTTP header: the browser
-    // may deliver it in more than one packet.
+    // callback on a blocking stream with a short timeout, and collect the full HTTP header: the
+    // browser may deliver it in more than one packet. Browsers and local proxies can also open a
+    // connection without sending an HTTP request; ignore that probe and keep waiting for OAuth.
     stream
         .set_nonblocking(false)
         .map_err(|e| format!("couldn't prepare the OAuth callback: {e}"))?;
     stream
-        .set_read_timeout(Some(Duration::from_secs(10)))
+        .set_read_timeout(Some(Duration::from_secs(2)))
         .map_err(|e| format!("couldn't set the OAuth callback timeout: {e}"))?;
     let mut request = Vec::with_capacity(2048);
     let mut chunk = [0u8; 2048];
@@ -255,6 +256,7 @@ fn accept_callback(listener: &TcpListener, expected_state: &str) -> Result<Optio
         let count = match stream.read(&mut chunk) {
             Ok(count) => count,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => return Ok(None),
             Err(e) => return Err(format!("couldn't read the OAuth callback: {e}")),
         };
         if count == 0 {
