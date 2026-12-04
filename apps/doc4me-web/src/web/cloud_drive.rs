@@ -697,7 +697,9 @@ async fn onedrive_download_metadata(metadata: &Value, fallback: &CloudFile, shar
     }
     let url =
         metadata.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).ok_or("Microsoft Graph didn't return a temporary download link")?;
-    trusted_microsoft_download_url(url)?;
+    validate_microsoft_download_url(url)?;
+    // This Graph-issued URL is preauthenticated. Do not send the Microsoft OAuth bearer token to
+    // its file host; browser CORS requires requesting the URL directly instead of `/content`.
     let bytes = request("GET", url, &[], None, MAX_DOCUMENT_BYTES).await?;
     if looks_like_html(&bytes) {
         return Err("OneDrive returned a sign-in page instead of a document.".into());
@@ -893,18 +895,10 @@ fn extension(name: &str) -> String {
     std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase()
 }
 
-fn trusted_microsoft_download_url(url: &str) -> Result<(), String> {
+fn validate_microsoft_download_url(url: &str) -> Result<(), String> {
     let parsed = Url::parse(url).map_err(|_| "Microsoft Graph returned an invalid download link.")?;
-    let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
-    let trusted_host = host.ends_with(".sharepoint.com")
-        || host.ends_with(".sharepoint-df.com")
-        || host.ends_with(".sharepointonline.com")
-        || host.ends_with(".1drv.com")
-        || host.ends_with(".1drv.ms")
-        || host == "onedrive.live.com"
-        || host == "api.onedrive.com";
-    if parsed.scheme() != "https" || !trusted_host || !parsed.username().is_empty() || parsed.password().is_some() || parsed.port().is_some() {
-        Err("Microsoft Graph returned an untrusted download host.".into())
+    if parsed.scheme() != "https" || parsed.host_str().is_none() || !parsed.username().is_empty() || parsed.password().is_some() {
+        Err("Microsoft Graph returned an unsafe download URL.".into())
     } else {
         Ok(())
     }
