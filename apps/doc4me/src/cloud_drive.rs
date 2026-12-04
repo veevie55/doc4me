@@ -1073,7 +1073,10 @@ fn onedrive_public_download(url: &Url) -> Result<Vec<u8>, String> {
 fn get_json(url: &str, token: &str, extra: &[(String, String)]) -> Result<Value, String> {
     let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Accept".into(), "application/json".into())];
     headers.extend_from_slice(extra);
-    let bytes = get_bytes(url, MAX_API_BYTES, &headers)?;
+    let mut request = FetchRequest::get(url, MAX_API_BYTES);
+    request.headers = headers;
+    request.capture_http_errors = true;
+    let bytes = crate::fetch::fetch(&request)?;
     let value: Value = serde_json::from_slice(&bytes).map_err(|e| format!("cloud service returned unreadable data: {e}"))?;
     if let Some(message) = value.pointer("/error/message").and_then(Value::as_str) {
         return Err(format!("cloud service request failed: {}", message.chars().take(240).collect::<String>()));
