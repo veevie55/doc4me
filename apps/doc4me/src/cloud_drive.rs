@@ -942,7 +942,7 @@ fn onedrive_upload_request(token: &str, current: &CloudFile, name: &str, bytes: 
         let parent_url =
             current.drive_id.as_deref().map(|drive| format!("/drives/{}/items", path_escape(drive))).unwrap_or_else(|| "/me/drive/items".into());
         format!(
-            "https://graph.microsoft.com/v1.0{parent_url}/{}:/{}:/content?@microsoft.graph.conflictBehavior=fail",
+            "https://graph.microsoft.com/v1.0{parent_url}/{}:/{}:/content?@microsoft.graph.conflictBehavior=rename",
             path_escape(parent),
             path_escape(&name)
         )
@@ -958,9 +958,6 @@ fn onedrive_upload_request(token: &str, current: &CloudFile, name: &str, bytes: 
     req.method = HttpMethod::Put;
     req.body = Some((GOOGLE_DOCX.into(), bytes.to_vec()));
     req.headers.push(("Authorization".into(), format!("Bearer {token}")));
-    if !legacy_doc && let Some(e_tag) = &current.e_tag {
-        req.headers.push(("If-Match".into(), e_tag.clone()));
-    }
     Ok(req)
 }
 
@@ -1179,7 +1176,7 @@ mod tests {
         let request = onedrive_upload_request("test-token", &docx, "Report.docx", b"docx-bytes").unwrap();
         assert_eq!(request.method, HttpMethod::Put);
         assert!(request.url.ends_with("/drives/drive-id/items/docx-id/content"));
-        assert!(request.headers.contains(&("If-Match".into(), "etag-1".into())));
+        assert!(!request.headers.iter().any(|(name, _)| name.eq_ignore_ascii_case("If-Match")));
         assert_eq!(request.body, Some((GOOGLE_DOCX.into(), b"docx-bytes".to_vec())));
 
         let legacy_doc = CloudFile {
@@ -1191,7 +1188,7 @@ mod tests {
         };
         let request = onedrive_upload_request("test-token", &legacy_doc, "Old Report.docx", b"docx-bytes").unwrap();
         assert_eq!(request.method, HttpMethod::Put);
-        assert!(request.url.contains("/drives/drive-id/items/folder-id:/Old%20Report.docx:/content?@microsoft.graph.conflictBehavior=fail"));
+        assert!(request.url.contains("/drives/drive-id/items/folder-id:/Old%20Report.docx:/content?@microsoft.graph.conflictBehavior=rename"));
         assert!(!request.headers.iter().any(|(name, _)| name == "If-Match"));
         assert_eq!(request.body, Some((GOOGLE_DOCX.into(), b"docx-bytes".to_vec())));
     }
