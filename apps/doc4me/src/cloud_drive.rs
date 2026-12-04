@@ -999,34 +999,47 @@ fn onedrive_share_content_url(link: &str) -> String {
     format!("https://graph.microsoft.com/v1.0/shares/{}/driveItem/content", path_escape(&share_id))
 }
 
-/// Prefer Graph's preauthenticated download URL. If it is missing, the desktop HTTP client can
-/// safely follow Graph's `/content` redirect without forwarding the OAuth bearer token.
+/// Prefer a known Microsoft preauthenticated download URL. If it is absent, untrusted, or fails,
+/// the desktop HTTP client can follow Graph's `/content` redirect without forwarding the token.
 fn microsoft_download(
     item: &Value,
     token: &str,
     content_url: &str,
     redeem_sharing_link: bool,
 ) -> Result<Vec<u8>, String> {
-    let Some(url) = item.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).filter(|url| !url.is_empty()) else {
-        let mut headers = vec![("Authorization".into(), format!("Bearer {token}"))];
-        if redeem_sharing_link {
-            headers.push(("Prefer".into(), "redeemSharingLink".into()));
+    if let Some(parsed) = item
+        .get("@microsoft.graph.downloadUrl")
+        .and_then(Value::as_str)
+        .filter(|url| !url.is_empty())
+        .and_then(|url| Url::parse(url).ok())
+    {
+        let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
+        let trusted_host = host.ends_with(".sharepoint.com")
+            || host.ends_with(".sharepoint-df.com")
+            || host.ends_with(".sharepointonline.com")
+            || host.ends_with(".1drv.com")
+            || host.ends_with(".1drv.ms")
+            || host == "onedrive.live.com"
+            || host == "api.onedrive.com";
+        if parsed.scheme() == "https"
+            && trusted_host
+            && parsed.username().is_empty()
+            && parsed.password().is_none()
+            && parsed.port().is_none()
+            && let Ok(bytes) = get_bytes(parsed.as_str(), MAX_DOCUMENT_BYTES, &[])
+        {
+            return Ok(bytes);
         }
-        return get_bytes(content_url, MAX_DOCUMENT_BYTES, &headers);
-    };
-    let parsed = Url::parse(url).map_err(|_| "Microsoft Graph returned an invalid download link.")?;
-    let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
-    let trusted_host = host.ends_with(".sharepoint.com")
-        || host.ends_with(".sharepoint-df.com")
-        || host.ends_with(".sharepointonline.com")
-        || host.ends_with(".1drv.com")
-        || host.ends_with(".1drv.ms")
-        || host == "onedrive.live.com"
-        || host == "api.onedrive.com";
-    if parsed.scheme() != "https" || !trusted_host || !parsed.username().is_empty() || parsed.password().is_some() || parsed.port().is_some() {
-        return Err("Microsoft Graph returned an untrusted download host.".into());
     }
-    get_bytes(parsed.as_str(), MAX_DOCUMENT_BYTES, &[])
+
+    // Some OneDrive accounts use download hosts outside the known list, or Graph omits the URL.
+    // Ask Graph for a fresh /content redirect; the desktop fetcher strips Authorization before
+    // following it to the file host.
+    let mut headers = vec![("Authorization".into(), format!("Bearer {token}"))];
+    if redeem_sharing_link {
+        headers.push(("Prefer".into(), "redeemSharingLink".into()));
+    }
+    get_bytes(content_url, MAX_DOCUMENT_BYTES, &headers)
 }
 
 fn onedrive_public_download(url: &Url) -> Result<Vec<u8>, String> {
