@@ -661,11 +661,11 @@ fn onedrive_file_from_list(file: &Value) -> Option<CloudFile> {
 }
 
 async fn onedrive_download_item(token: &str, file: &CloudFile) -> Result<(String, Vec<u8>, CloudFile), String> {
-    let url = format!(
-        "https://graph.microsoft.com/v1.0/me/drive/items/{}?$select=id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl",
-        path_escape(&file.id)
-    );
-    let metadata = get_json(&url, token, &[]).await?;
+    let endpoint = format!("https://graph.microsoft.com/v1.0/me/drive/items/{}", path_escape(&file.id));
+    let fields = "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl";
+    let url = microsoft_download_select_url(&endpoint, "$select", fields)?;
+    let mut metadata = get_json(&url, token, &[]).await?;
+    ensure_microsoft_download_url(token, &endpoint, &mut metadata, &[]).await?;
     onedrive_download_metadata(&metadata, file, None).await
 }
 
@@ -727,8 +727,48 @@ async fn onedrive_share_metadata(token: &str, link: &str, include_download: bool
     let share_id = format!("u!{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(link.as_bytes()));
     let fields =
         if include_download { "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl" } else { "id,name,file,parentReference,eTag" };
-    let url = format!("https://graph.microsoft.com/v1.0/shares/{}/driveItem?$select={fields}", path_escape(&share_id));
-    get_json(&url, token, &[("Prefer".into(), "redeemSharingLink".into())]).await
+    let endpoint = format!("https://graph.microsoft.com/v1.0/shares/{}/driveItem", path_escape(&share_id));
+    let url = microsoft_download_select_url(&endpoint, "$select", fields)?;
+    let extra = [("Prefer".into(), "redeemSharingLink".into())];
+    let mut metadata = get_json(&url, token, &extra).await?;
+    if include_download {
+        ensure_microsoft_download_url(token, &endpoint, &mut metadata, &extra).await?;
+    }
+    Ok(metadata)
+}
+
+fn microsoft_download_select_url(endpoint: &str, parameter: &str, fields: &str) -> Result<String, String> {
+    let mut url = Url::parse(endpoint).map_err(|_| "Microsoft Graph returned an invalid item URL.")?;
+    url.query_pairs_mut().append_pair(parameter, fields);
+    Ok(url.to_string())
+}
+
+async fn ensure_microsoft_download_url(
+    token: &str,
+    endpoint: &str,
+    item: &mut Value,
+    extra: &[(String, String)],
+) -> Result<(), String> {
+    if item.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).is_some_and(|url| !url.is_empty()) {
+        return Ok(());
+    }
+    // Microsoft Learn's JavaScript example uses `select=` for this annotation. Retry with both
+    // supported query spellings and only the fields needed for the short-lived download URL.
+    for parameter in ["select", "$select"] {
+        let url = microsoft_download_select_url(endpoint, parameter, "id,@microsoft.graph.downloadUrl")?;
+        if let Ok(value) = get_json(&url, token, extra).await
+            && let Some(download_url) = value
+                .get("@microsoft.graph.downloadUrl")
+                .and_then(Value::as_str)
+                .filter(|url| !url.is_empty())
+        {
+            if let Some(object) = item.as_object_mut() {
+                object.insert("@microsoft.graph.downloadUrl".into(), Value::String(download_url.to_string()));
+            }
+            return Ok(());
+        }
+    }
+    Ok(())
 }
 
 async fn onedrive_upload(token: &str, target: &CloudFile, name: &str, bytes: &[u8]) -> Result<CloudFile, String> {

@@ -800,16 +800,17 @@ fn onedrive_download_item(token: &str, file: &CloudFile) -> Result<(String, Vec<
     if file.id.is_empty() || file.id.len() > 1024 || file.id.chars().any(char::is_control) {
         return Err("The OneDrive file ID is not valid.".into());
     }
-    let url = format!(
-        "https://graph.microsoft.com/v1.0/me/drive/items/{}?$select=id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl",
-        path_escape(&file.id)
-    );
-    let metadata = get_json(&url, token, &[])?;
+    let endpoint = format!("https://graph.microsoft.com/v1.0/me/drive/items/{}", path_escape(&file.id));
+    let fields = "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl";
+    let url = microsoft_download_select_url(&endpoint, "$select", fields)?;
+    let mut metadata = get_json(&url, token, &[])?;
+    ensure_microsoft_download_url(token, &endpoint, &mut metadata, &[])?;
     if metadata.get("file").is_none() {
         return Err("That OneDrive item isn't a document.".into());
     }
     let name = metadata.get("name").and_then(Value::as_str).unwrap_or(&file.remote_name);
-    let bytes = microsoft_download(&metadata)?;
+    let content_url = onedrive_item_content_url(&metadata, file)?;
+    let bytes = microsoft_download(&metadata, token, &content_url, false)?;
     let name = infer_document_name(Some(name), &bytes, "OneDrive")?;
     let target = CloudFile {
         provider: CloudProvider::OneDrive,
@@ -833,7 +834,8 @@ fn onedrive_download_share(token: &str, link: &str) -> Result<(String, Vec<u8>, 
         return Err("That OneDrive link points to a folder, not a document.".into());
     }
     let name = metadata.get("name").and_then(Value::as_str).unwrap_or("OneDrive");
-    let bytes = microsoft_download(&metadata)?;
+    let content_url = onedrive_share_content_url(link);
+    let bytes = microsoft_download(&metadata, token, &content_url, true)?;
     let name = infer_document_name(Some(name), &bytes, "OneDrive")?;
     let target = CloudFile {
         provider: CloudProvider::OneDrive,
@@ -855,10 +857,15 @@ fn onedrive_share_metadata(token: &str, link: &str, include_download: bool) -> R
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     let share_id = format!("u!{}", URL_SAFE_NO_PAD.encode(link.as_bytes()));
     let encoded = path_escape(&share_id);
-    let select =
-        if include_download { "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl" } else { "id,name,file,parentReference,eTag" };
-    let url = format!("https://graph.microsoft.com/v1.0/shares/{encoded}/driveItem?$select={select}");
-    get_json(&url, token, &[("Prefer".into(), "redeemSharingLink".into())])
+    let endpoint = format!("https://graph.microsoft.com/v1.0/shares/{encoded}/driveItem");
+    let select = if include_download { "id,name,file,parentReference,eTag,@microsoft.graph.downloadUrl" } else { "id,name,file,parentReference,eTag" };
+    let url = microsoft_download_select_url(&endpoint, "$select", select)?;
+    let extra = [("Prefer".into(), "redeemSharingLink".into())];
+    let mut metadata = get_json(&url, token, &extra)?;
+    if include_download {
+        ensure_microsoft_download_url(token, &endpoint, &mut metadata, &extra)?;
+    }
+    Ok(metadata)
 }
 
 fn onedrive_file_from_metadata(metadata: &Value, fallback: &CloudFile) -> Result<CloudFile, String> {
@@ -937,10 +944,76 @@ fn onedrive_upload_request(token: &str, current: &CloudFile, name: &str, bytes: 
     Ok(req)
 }
 
-/// Microsoft Graph's temporary download URL avoids forwarding the OAuth bearer token through its
-/// redirect to a SharePoint or OneDrive content host.
-fn microsoft_download(item: &Value) -> Result<Vec<u8>, String> {
-    let url = item.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).ok_or("Microsoft Graph didn't return a temporary download link.")?;
+fn microsoft_download_select_url(endpoint: &str, parameter: &str, fields: &str) -> Result<String, String> {
+    let mut url = Url::parse(endpoint).map_err(|_| "Microsoft Graph returned an invalid item URL.")?;
+    url.query_pairs_mut().append_pair(parameter, fields);
+    Ok(url.to_string())
+}
+
+fn ensure_microsoft_download_url(
+    token: &str,
+    endpoint: &str,
+    item: &mut Value,
+    extra: &[(String, String)],
+) -> Result<(), String> {
+    if item.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).is_some_and(|url| !url.is_empty()) {
+        return Ok(());
+    }
+    // Microsoft Learn's JavaScript example uses `select=` for this annotation. Retry with both
+    // supported query spellings and only the fields needed for the short-lived download URL.
+    for parameter in ["select", "$select"] {
+        let url = microsoft_download_select_url(endpoint, parameter, "id,@microsoft.graph.downloadUrl")?;
+        if let Ok(value) = get_json(&url, token, extra)
+            && let Some(download_url) = value
+                .get("@microsoft.graph.downloadUrl")
+                .and_then(Value::as_str)
+                .filter(|url| !url.is_empty())
+        {
+            if let Some(object) = item.as_object_mut() {
+                object.insert("@microsoft.graph.downloadUrl".into(), Value::String(download_url.to_string()));
+            }
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
+fn onedrive_item_content_url(item: &Value, fallback: &CloudFile) -> Result<String, String> {
+    let id = item.get("id").and_then(Value::as_str).unwrap_or(&fallback.id);
+    if id.is_empty() || id.len() > 1024 || id.chars().any(char::is_control) {
+        return Err("The OneDrive file ID is not valid.".into());
+    }
+    let drive_id = item.pointer("/parentReference/driveId").and_then(Value::as_str).or(fallback.drive_id.as_deref());
+    let collection = drive_id
+        .map(|drive| format!("/drives/{}/items", path_escape(drive)))
+        .unwrap_or_else(|| "/me/drive/items".into());
+    Ok(format!(
+        "https://graph.microsoft.com/v1.0{collection}/{}/content",
+        path_escape(id)
+    ))
+}
+
+fn onedrive_share_content_url(link: &str) -> String {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let share_id = format!("u!{}", URL_SAFE_NO_PAD.encode(link.as_bytes()));
+    format!("https://graph.microsoft.com/v1.0/shares/{}/driveItem/content", path_escape(&share_id))
+}
+
+/// Prefer Graph's preauthenticated download URL. If it is missing, the desktop HTTP client can
+/// safely follow Graph's `/content` redirect without forwarding the OAuth bearer token.
+fn microsoft_download(
+    item: &Value,
+    token: &str,
+    content_url: &str,
+    redeem_sharing_link: bool,
+) -> Result<Vec<u8>, String> {
+    let Some(url) = item.get("@microsoft.graph.downloadUrl").and_then(Value::as_str).filter(|url| !url.is_empty()) else {
+        let mut headers = vec![("Authorization".into(), format!("Bearer {token}"))];
+        if redeem_sharing_link {
+            headers.push(("Prefer".into(), "redeemSharingLink".into()));
+        }
+        return get_bytes(content_url, MAX_DOCUMENT_BYTES, &headers);
+    };
     let parsed = Url::parse(url).map_err(|_| "Microsoft Graph returned an invalid download link.")?;
     let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
     let trusted_host = host.ends_with(".sharepoint.com")
