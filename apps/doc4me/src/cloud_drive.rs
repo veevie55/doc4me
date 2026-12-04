@@ -346,8 +346,10 @@ fn refresh_access_token(provider: CloudProvider, client_id: &str, refresh_token:
     }
     let value = post_form(token_endpoint(provider), &fields)?;
     let write_access = match provider {
-        CloudProvider::GoogleDrive => scope.contains("/auth/drive"),
-        CloudProvider::OneDrive => scope.contains("Files.ReadWrite"),
+        CloudProvider::GoogleDrive => scope
+            .split_ascii_whitespace()
+            .any(|granted| granted == "https://www.googleapis.com/auth/drive"),
+        CloudProvider::OneDrive => scope.split_ascii_whitespace().any(|granted| granted.ends_with("/Files.ReadWrite")),
     };
     token_from_response(value, provider, client_id, scope, write_access, Some(refresh_token))
 }
@@ -395,18 +397,26 @@ fn token_from_response(
         .or_else(|| old_refresh.map(str::to_string));
     let expires = value.get("expires_in").and_then(Value::as_u64).unwrap_or(3600).clamp(60, 24 * 60 * 60);
     let granted_scope = value.get("scope").and_then(Value::as_str).unwrap_or(scope).to_string();
-    let write_access = write_access
-        || match provider {
-            CloudProvider::GoogleDrive => granted_scope.contains("/auth/drive"),
-            CloudProvider::OneDrive => granted_scope.contains("Files.ReadWrite"),
+    let granted_write_access = match provider {
+        CloudProvider::GoogleDrive => granted_scope
+            .split_ascii_whitespace()
+            .any(|granted| granted == "https://www.googleapis.com/auth/drive"),
+        CloudProvider::OneDrive => granted_scope.split_ascii_whitespace().any(|granted| granted.ends_with("/Files.ReadWrite")),
+    };
+    if write_access && !granted_write_access {
+        let message = match provider {
+            CloudProvider::GoogleDrive => "Google did not grant Drive write access. Try signing in again and allow the requested permission.",
+            CloudProvider::OneDrive => "Microsoft did not grant OneDrive write access. Try signing in again and allow the requested permission.",
         };
+        return Err(message.into());
+    }
     Ok(OAuthToken {
         access_token: access_token.to_string(),
         refresh_token,
         expires_at: Instant::now() + Duration::from_secs(expires),
         client_id: client_id.to_string(),
         scope: granted_scope,
-        write_access,
+        write_access: granted_write_access,
     })
 }
 
@@ -758,12 +768,22 @@ fn safe_docx_name(name: &str) -> Result<String, String> {
     Ok(name)
 }
 
-fn post_json(request: FetchRequest) -> Result<Value, String> {
+fn post_json(mut request: FetchRequest) -> Result<Value, String> {
+    request.capture_http_errors = true;
     let bytes = crate::fetch::fetch(&request)?;
     if bytes.is_empty() {
         return Ok(Value::Null);
     }
-    serde_json::from_slice(&bytes).map_err(|e| format!("cloud service returned unreadable data: {e}"))
+    let value: Value = serde_json::from_slice(&bytes).map_err(|e| format!("cloud service returned unreadable data: {e}"))?;
+    if let Some(message) = value
+        .pointer("/error/message")
+        .and_then(Value::as_str)
+        .or_else(|| value.get("error_description").and_then(Value::as_str))
+        .or_else(|| value.get("error").and_then(Value::as_str))
+    {
+        return Err(format!("cloud service request failed: {}", message.chars().take(240).collect::<String>()));
+    }
+    Ok(value)
 }
 
 fn onedrive_files(token: &str) -> Result<Vec<CloudFile>, String> {
