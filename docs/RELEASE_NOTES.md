@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [e0ba0230] - 2026-12-11
+
+### New in v1.2.3
+
+- Added native desktop printing with printer discovery and print-job submission.
+- Added table formulas and reusable document stamps, including save, import, export, rename, and delete actions.
+- Expanded legacy document support with password-protected Word 97–2003 files and Word 2003 XML, and added Excel `.xls` and MathML support.
+- Improved DOCX handling for references, font sizes, page numbers, document metadata, and Thai text.
+- Expanded proofing dictionaries for Czech, Croatian, Italian, Portuguese, and Russian.
+
+## [e4596382] - 2026-12-04
+
+### Fixed in v1.2.2
+
+- Improved cloud API error reporting so service errors are surfaced instead of being obscured as unreadable responses.
+
+## [976a8bc1] - 2026-12-04
+
+### Fixed in v1.2.1
+
+- Fixed OneDrive save conflicts by avoiding stale ETag preconditions when updating files and renaming newly created files when the target name already exists.
+
 ## [1.2.0] - 2026-11-29
 
 ### New in v1.2.0
