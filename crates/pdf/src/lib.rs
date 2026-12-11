@@ -89,6 +89,8 @@ pub struct PdfOptions {
     /// Print Markup's comments: each page is scaled down to make room on its right for the
     /// comments in balloons joined to their anchors (Word's "Document showing markup").
     pub comments: bool,
+    /// Include clickable link annotations.
+    pub include_links: bool,
     /// Compress content streams.
     pub compress: bool,
     /// Impose Book fold documents as landscape sheets when enabled.
@@ -97,7 +99,17 @@ pub struct PdfOptions {
 
 impl Default for PdfOptions {
     fn default() -> Self {
-        PdfOptions { pages: None, title: None, author: None, tagged: true, include_markup: false, comments: false, compress: true, booklet: true }
+        PdfOptions {
+            pages: None,
+            title: None,
+            author: None,
+            tagged: true,
+            include_markup: false,
+            comments: false,
+            include_links: true,
+            compress: true,
+            booklet: true,
+        }
     }
 }
 
@@ -313,8 +325,10 @@ fn write(doc: &Document, lay: &DocLayout, opts: &PdfOptions, pages: &[usize], ou
                 s.pop();
             }
             s.finish();
-            for a in ex.annotations(fit) {
-                kp.add_annotation(a);
+            if opts.include_links {
+                for a in ex.annotations(fit) {
+                    kp.add_annotation(a);
+                }
             }
             kp.finish();
         }

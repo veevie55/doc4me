@@ -3,7 +3,7 @@
 //! Google's page. The button shows only while a form is configured here.
 
 /// The Google Form's prefill address, without its query (`…/viewform`); empty hides the button.
-/// Chanon's form "แจ้งปัญหา เขียนครับ (KhianKrub)".
+/// Chanon's form "แจ้งปัญหา เขียนครับ (Doc4Me)".
 pub const FORM_URL: &str = "https://docs.google.com/forms/d/e/1FAIpQLSddU9FebLOY5spPMQFfnGadCSkn_Rw6jJBdUhxdwWWsGHjEWA/viewform";
 /// The form's question ids (`entry.<number>`) for the two answers the app fills in.
 pub const VERSION_ENTRY: &str = "entry.368913138";

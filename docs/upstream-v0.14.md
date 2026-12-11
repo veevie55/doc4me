@@ -1,10 +1,10 @@
-# WordCraft v0.13.2 and v0.14.0 updates for KhianKrub
+# WordCraft v0.13.2 and v0.14.0 updates for Doc4Me
 
 Status: ported to the desktop app · 2026-11-02 · Task UP14
 
-Source releases: [WordCraft v0.13.2](https://github.com/storytold/wordcraft/releases/tag/v0.13.2) (2026-10-31) and [v0.14.0](https://github.com/storytold/wordcraft/releases/tag/v0.14.0) (2026-11-01). Upstream has since moved to egui 0.37 and split many files into modules; KhianKrub stays on egui 0.36 with its own file layout, so each change below was ported by hand (none cherry-picked cleanly) and keeps its upstream regression test.
+Source releases: [WordCraft v0.13.2](https://github.com/storytold/wordcraft/releases/tag/v0.13.2) (2026-10-31) and [v0.14.0](https://github.com/storytold/wordcraft/releases/tag/v0.14.0) (2026-11-01). Upstream has since moved to egui 0.37 and split many files into modules; Doc4Me stays on egui 0.36 with its own file layout, so each change below was ported by hand (none cherry-picked cleanly) and keeps its upstream regression test.
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
 | Printing: the printer's PDF leaves out link annotations, so a document with a link or a table of contents prints (the driver refused to fit annotated pages to the paper). Save these pages as PDF and exported PDFs keep their links. | [4817](https://github.com/storytold/wordcraft/pull/4817) | Ported. |
 | macOS launch arguments (`-psn_…`, `-NS…`, `-Apple…`) are not opened as files; a failed open from the command line, Finder or a non-Unicode path names the file and the cause on the status bar (Thai: เปิด {path} ไม่ได้). | [2622](https://github.com/storytold/wordcraft/pull/2622) | Ported, except upstream's plumbing for opens held back by a Save prompt, which needs modules the fork doesn't have. |

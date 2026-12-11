@@ -462,7 +462,7 @@ pub struct Page {
     pub hf_turned: bool,
 }
 
-pub const TURN_HF_PROP: &str = "KrubOffice.TurnHeadersOnLandscapePages";
+pub const TURN_HF_PROP: &str = "Doc4Me.TurnHeadersOnLandscapePages";
 
 pub fn turns_landscape_headers(doc: &Document) -> bool {
     doc.custom_prop(TURN_HF_PROP).is_none_or(|v| !v.trim().eq_ignore_ascii_case("off"))
@@ -503,6 +503,7 @@ struct Key {
     width: u32,
     label: Option<String>,
     page: Option<(u32, u32, u32, u32)>,
+    page_format: Option<doc4me_doc::section::NumFormat>,
     table: u64,
     notes: u64,
     excl: u64,
@@ -806,6 +807,7 @@ impl Ctx<'_> {
             width: width.to_bits(),
             label: label.as_ref().map(|(t, l)| format!("{t}|{}|{}|{:?}|{:?}|{:?}|{:?}", l.indent, l.hanging, l.suffix, l.align, l.tab, l.chr)),
             page,
+            page_format: has_page_fields(p).then_some(self.fields.page_format),
             table: table.map(|t| hash_of(&format!("{t:?}"))).unwrap_or(0),
             notes: if p.objects.iter().any(|o| matches!(o, InlineObject::NoteRef { .. })) { self.notes_hash } else { 0 },
             excl: if exclusions.is_empty() { 0 } else { hash_of(&format!("{exclusions:?}")) },

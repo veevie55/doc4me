@@ -14,7 +14,7 @@ const ROLES: [Role; 9] =
 const CLICKABLE: [Role; 6] = [Role::Button, Role::CheckBox, Role::RadioButton, Role::Tab, Role::MenuItem, Role::ComboBox];
 
 fn app() -> WordApp {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(doc4me_engine::Session::new(doc4me_doc::Document::new()), Services::default());
     a.run("text.insert", json!({"text": "Hello"})).unwrap();
     a.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     a

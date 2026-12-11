@@ -3027,7 +3027,9 @@ fn break_lines(pl: &mut ParaLayout, env: &ParaEnv, mark_style: u16, level: Optio
         // characters like Distributed.
         let thai = rp.align == Align::ThaiDistribute;
         let justify = display.is_none()
-            && ((matches!(rp.align, Align::Justify | Align::ThaiDistribute) && end == LineEnd::Wrap) || rp.align == Align::Distribute);
+            && ((rp.align == Align::Justify && end == LineEnd::Wrap)
+                || (thai && matches!(end, LineEnd::Wrap | LineEnd::LineBreak))
+                || rp.align == Align::Distribute);
         // A line that only fits with shrunk spaces is shrunk, the last line of the paragraph too.
         let shrink = display.is_none() && shrink_spaces && slack < 0.0 && last_tab.is_none();
         if shrink {

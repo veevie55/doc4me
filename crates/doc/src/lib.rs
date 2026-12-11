@@ -43,6 +43,7 @@ pub mod smart_art;
 pub mod styles;
 pub mod symbol_fonts;
 pub mod table;
+mod thai_words;
 pub mod video;
 pub mod wordart;
 pub mod wrap;
@@ -1953,16 +1954,20 @@ fn dictionary_words(token: &str) -> usize {
             return n;
         }
     }
-    let breaks = cluster::dictionary_breaks(token);
-    let mut start = 0;
-    let mut n = 0;
-    for end in breaks.into_iter().chain(std::iter::once(token.len())) {
-        if token.get(start..end).is_some_and(|w| w.chars().any(char::is_alphanumeric)) {
-            n += 1;
+    let n = if token.chars().any(thai_words::is_thai) {
+        thai_words::count(token)
+    } else {
+        let breaks = cluster::dictionary_breaks(token);
+        let mut start = 0;
+        let mut n = 0;
+        for end in breaks.into_iter().chain(std::iter::once(token.len())) {
+            if token.get(start..end).is_some_and(|w| w.chars().any(char::is_alphanumeric)) {
+                n += 1;
+            }
+            start = end;
         }
-        start = end;
-    }
-    let n = n.max(1);
+        n.max(1)
+    };
     memo.lock().unwrap_or_else(|e| e.into_inner()).insert(token, n);
     n
 }

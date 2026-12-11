@@ -3,7 +3,7 @@
 //! alignment. Upstream's test, plus a Thai text check.
 
 use serde_json::{Value, json};
-use wordcraft_doc::Pos;
+use doc4me_doc::Pos;
 
 use crate::Session;
 
@@ -17,8 +17,8 @@ fn run(s: &mut Session, id: &str, v: Value) {
 /// it survives a DOCX round trip, and bad params are errors that change nothing.
 #[test]
 fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
-    use wordcraft_doc::props::Align;
-    let mut s = Session::new(wordcraft_doc::Document::from_text("One\nTwo\nThree"));
+    use doc4me_doc::props::Align;
+    let mut s = Session::new(doc4me_doc::Document::from_text("One\nTwo\nThree"));
     let num_at = |s: &Session, i: usize| s.doc.para_at(&Pos::body(i, 0)).unwrap().props.numbering.unwrap();
     // "Three" already has a ♦ list, defined the ordinary way.
     s.sel = crate::Selection::caret(Pos::body(2, 0));
@@ -45,18 +45,18 @@ fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
     assert_eq!(s.doc.numbering.level(num_at(&s, 0).num, 0).unwrap().text, "♦");
     // DOCX keeps the character, its font and the alignment.
     run(&mut s, "para.defineBullet", json!({"char": "✓", "font": "Segoe UI Symbol", "align": "right", "size": 14, "bold": true, "color": "C00000"}));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = doc4me_docx::read(&doc4me_docx::write(&s.doc).unwrap()).unwrap();
     let n = back.para_at(&Pos::body(0, 0)).unwrap().props.numbering.unwrap();
     let l = back.numbering.level(n.num, 0).unwrap();
     assert_eq!((l.text.as_str(), l.chr.font.as_deref(), l.align), ("✓", Some("Segoe UI Symbol"), Align::Right));
     // The Font dialog's size, bold and colour reach the bullet too.
     assert_eq!((l.chr.size, l.chr.bold), (Some(14.0), Some(true)));
-    assert_eq!(l.chr.color, wordcraft_doc::props::TextColor::parse("C00000"));
+    assert_eq!(l.chr.color, doc4me_doc::props::TextColor::parse("C00000"));
     // A paragraph numbered only by its style keeps the style's level (review of #2860).
-    let mut s2 = Session::new(wordcraft_doc::Document::from_text("Styled"));
-    let styled = s2.doc.numbering.try_add_list(wordcraft_doc::ListKind::Bullet).unwrap();
-    s2.doc.styles.get_mut("ListParagraph").unwrap().para.numbering = Some(wordcraft_doc::props::NumRef { num: styled, level: 1 });
-    s2.doc.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
+    let mut s2 = Session::new(doc4me_doc::Document::from_text("Styled"));
+    let styled = s2.doc.numbering.try_add_list(doc4me_doc::ListKind::Bullet).unwrap();
+    s2.doc.styles.get_mut("ListParagraph").unwrap().para.numbering = Some(doc4me_doc::props::NumRef { num: styled, level: 1 });
+    s2.doc.para_mut(doc4me_doc::StoryRef::Body, &doc4me_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
     assert!(s2.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.is_none(), "no numbering of its own");
     s2.sel = crate::Selection::caret(Pos::body(0, 0));
     run(&mut s2, "para.defineBullet", json!({"char": "♦"}));
@@ -91,7 +91,7 @@ fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
 /// A Thai list keeps its text: the bullet is the list's, never typed into the paragraph.
 #[test]
 fn a_thai_list_takes_the_new_bullet_and_keeps_its_text() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("สวัสดีครับ\nขอบคุณครับ"));
+    let mut s = Session::new(doc4me_doc::Document::from_text("สวัสดีครับ\nขอบคุณครับ"));
     s.sel = crate::Selection { anchor: Pos::body(0, 0), focus: Pos::body(1, 2) };
     run(&mut s, "para.defineBullet", json!({"char": "❖", "size": 16, "color": "0F6E56"}));
     for (i, text) in ["สวัสดีครับ", "ขอบคุณครับ"].into_iter().enumerate() {

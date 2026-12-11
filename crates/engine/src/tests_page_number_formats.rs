@@ -3,8 +3,8 @@
 //! numbered i, ii; the body restarts at 1.
 
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
-use wordcraft_doc::para::InlineObject;
+use doc4me_doc::StoryRef;
+use doc4me_doc::para::InlineObject;
 
 use crate::Session;
 
@@ -15,7 +15,7 @@ fn run(s: &mut Session, id: &str, v: Value) {
 /// Page i: "Front"; page ii: "Preface" (Heading 1); next-page section break; page 1: "Chapter one"
 /// (Heading 1). Section 1 lowerRoman from 1, section 2 decimal from 1.
 fn two_sections() -> Session {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Front\nPreface\nChapter one"));
+    let mut s = Session::new(doc4me_doc::Document::from_text("Front\nPreface\nChapter one"));
     for h in ["Preface", "Chapter one"] {
         run(&mut s, "select.text", json!({"text": h}));
         run(&mut s, "styles.apply", json!({"style": "Heading 1"}));
@@ -131,7 +131,7 @@ fn update_fields_still_agree() {
 /// "Front" / page break / "Preface" (Heading 1) / page break / "Chapter one" (Heading 1), one
 /// decimal section: pages 1, 2, 3.
 fn decimal_only() -> Session {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Front\nPreface\nChapter one"));
+    let mut s = Session::new(doc4me_doc::Document::from_text("Front\nPreface\nChapter one"));
     for h in ["Preface", "Chapter one"] {
         run(&mut s, "select.text", json!({"text": h}));
         run(&mut s, "styles.apply", json!({"style": "Heading 1"}));
@@ -148,7 +148,7 @@ fn index_line(s: &Session, name: &str) -> String {
 }
 
 /// The body paragraph whose text contains `text`, and the byte offset where `text` starts in it.
-fn find(s: &Session, text: &str) -> (wordcraft_doc::Path, usize) {
+fn find(s: &Session, text: &str) -> (doc4me_doc::Path, usize) {
     s.doc
         .para_paths(StoryRef::Body)
         .into_iter()
@@ -156,9 +156,9 @@ fn find(s: &Session, text: &str) -> (wordcraft_doc::Path, usize) {
         .unwrap_or_else(|| panic!("no paragraph with {text:?}"))
 }
 
-fn add_mark(s: &mut Session, path: &wordcraft_doc::Path, off: usize, obj: InlineObject) {
-    let at = wordcraft_doc::Pos { story: StoryRef::Body, path: path.clone(), off };
-    s.doc.insert_object(&at, obj, &wordcraft_doc::CharProps::default()).unwrap();
+fn add_mark(s: &mut Session, path: &doc4me_doc::Path, off: usize, obj: InlineObject) {
+    let at = doc4me_doc::Pos { story: StoryRef::Body, path: path.clone(), off };
+    s.doc.insert_object(&at, obj, &doc4me_doc::CharProps::default()).unwrap();
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn a_ref_bookmark_before_the_page_break_is_reused() {
     assert_eq!(field_results(&s, "PAGEREF"), ["ii"]);
 }
 
-/// KrubOffice: Thai front matter numbered ก, ข (thaiLetters) shows those in the table of contents,
+/// Doc4Me: Thai front matter numbered ก, ข (thaiLetters) shows those in the table of contents,
 /// and a body in Thai digits (thaiNumbers) shows ๑.
 #[test]
 fn a_toc_lists_thai_page_numbers_as_the_footer_shows_them() {

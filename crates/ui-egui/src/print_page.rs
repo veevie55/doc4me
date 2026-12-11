@@ -33,6 +33,8 @@ pub struct PrintSettings {
     pub pan: egui::Vec2,
     /// Chosen format for the Print page's Save a copy as control.
     pub export_format: String,
+    /// `auto`, `portrait` or `landscape`.
+    pub orientation: String,
 }
 
 impl Default for PrintSettings {
@@ -47,6 +49,7 @@ impl Default for PrintSettings {
             zoomed: false,
             pan: egui::Vec2::ZERO,
             export_format: "docx".into(),
+            orientation: "auto".into(),
         }
     }
 }

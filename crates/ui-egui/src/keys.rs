@@ -821,6 +821,7 @@ pub fn global_shortcuts(app: &mut WordApp, ctx: &egui::Context) {
     {
         return;
     }
+
     let events = ctx.input(|i| i.events.clone());
     for e in events {
         if let egui::Event::Key { key, pressed: true, modifiers, .. } = e
@@ -838,6 +839,16 @@ pub fn global_shortcuts(app: &mut WordApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shift_enter_dispatches_the_manual_line_break_command() {
+        let mut app = crate::WordApp::new(doc4me_engine::Session::new(doc4me_doc::Document::new()), crate::Services::default());
+        let modifiers = Modifiers { shift: true, ..Default::default() };
+
+        assert!(dispatch(&mut app, Key::Enter, modifiers));
+        let paragraph = app.session.doc.para(doc4me_doc::StoryRef::Body, &doc4me_doc::Path::top(0)).expect("body paragraph");
+        assert!(paragraph.text.contains(doc4me_doc::para::LINE_BREAK));
+    }
 
     #[test]
     fn ctrl_shift_f7_refreshes_a_linked_field_from_the_document_canvas() {

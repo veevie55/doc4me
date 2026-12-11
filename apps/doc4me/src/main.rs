@@ -23,6 +23,8 @@ mod file_dialogs;
 mod graphics;
 mod logging;
 mod print;
+#[cfg(not(target_arch = "wasm32"))]
+mod print_spooler;
 mod region;
 mod screen_clip;
 mod system_clipboard;
@@ -214,6 +216,8 @@ impl eframe::App for App {
         self.dialogs.show(frame);
     }
     fn on_exit(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        print_spooler::finish_pending_jobs();
         save_prefs(&self.word);
         if let Some(key_file) = &self.key_file {
             key_file.remove();
@@ -321,6 +325,8 @@ fn services(file_dialog: file_dialogs::Hook, ctx: &egui::Context) -> Services {
     Services {
         file_dialog: Some(file_dialog),
         print: Some(print::hook()),
+        printers: Some(print_spooler::discover()),
+        print_native: Some(print_spooler::submit()),
         clipboard_picture: Some(Box::new(clipboard_picture)),
         screen_clip: screen_clip::hook(ctx),
         fetch: Some(fetch::hook(ctx)),

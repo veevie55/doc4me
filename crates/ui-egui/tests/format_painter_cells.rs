@@ -1,12 +1,12 @@
 //! The Format Painter from a numbered table cell, through the pointer as a person uses it: click
 //! in the cell, press Format Painter, drag across the text to paint.
 
+use doc4me_doc::props::NumRef;
+use doc4me_doc::{Path, Pos, StoryRef};
+use doc4me_engine::{Selection, Session};
+use doc4me_ui_egui::{Services, WordApp};
 use egui::{Event, PointerButton, Pos2};
 use serde_json::json;
-use wordcraft_doc::props::NumRef;
-use wordcraft_doc::{Path, Pos, StoryRef};
-use wordcraft_engine::{Selection, Session};
-use wordcraft_ui_egui::{Services, WordApp};
 
 type H = egui_kittest::Harness<'static, WordApp>;
 
@@ -18,7 +18,7 @@ fn steps(h: &mut H, n: usize) {
 
 fn screen(h: &mut H, pos: &Pos) -> Pos2 {
     let c = h.state_mut().session.layout().caret(pos).expect("caret");
-    wordcraft_ui_egui::canvas::page_to_screen(h.state_mut(), c.page, c.x, c.top + c.height / 2.0).expect("on screen")
+    doc4me_ui_egui::canvas::page_to_screen(h.state_mut(), c.page, c.x, c.top + c.height / 2.0).expect("on screen")
 }
 
 fn press(h: &mut H, p: Pos2, pressed: bool) {
@@ -39,7 +39,7 @@ fn drag(h: &mut H, a: Pos2, b: Pos2) {
 
 /// A numbered paragraph in the first cell, other text in the cell below-right and after the table.
 fn window() -> (H, Pos, Pos, Pos) {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(doc4me_doc::Document::new());
     s.run("insert.table", &json!({"rows": 2, "cols": 2})).unwrap();
     let tp = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
     let cell = |r, c| Pos { story: StoryRef::Body, path: Path(vec![tp, r, c, 0]), off: 0 };

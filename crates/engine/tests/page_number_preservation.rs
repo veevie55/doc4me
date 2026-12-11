@@ -1,11 +1,11 @@
 //! #2201: inserting page numbers must preserve the header/footer story.
 use std::sync::Arc;
 
+use doc4me_doc::para::{GroupChild, InlineObject};
+use doc4me_doc::props::{Align, CharProps};
+use doc4me_doc::{Block, Document, Paragraph, PartKind, Path, StoryRef, Table, para_block};
+use doc4me_engine::{Selection, Session};
 use serde_json::json;
-use wordcraft_doc::para::{GroupChild, InlineObject};
-use wordcraft_doc::props::{Align, CharProps};
-use wordcraft_doc::{Block, Document, Paragraph, PartKind, Path, StoryRef, Table, para_block};
-use wordcraft_engine::{Selection, Session};
 
 fn fields(doc: &Document, story: StoryRef, name: &str) -> usize {
     doc.para_paths(story)
@@ -17,7 +17,7 @@ fn fields(doc: &Document, story: StoryRef, name: &str) -> usize {
 }
 
 fn field(instr: &str) -> InlineObject {
-    InlineObject::Field { instr: instr.into(), result: "1".into(), locked: false, dirty: false, code: false, form: String::new() }
+    InlineObject::Field { instr: instr.into(), result: "1".into(), locked: false, code: false, form: None }
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn numbering_preserves_content_formatting_selection_and_undo_redo() {
             assert_eq!(s.doc, after, "repeated numbering must not duplicate or replace content");
             let mut back = after.clone();
             for _ in 0..2 {
-                back = wordcraft_docx::read(&wordcraft_docx::write(&back).unwrap()).unwrap();
+                back = doc4me_docx::read(&doc4me_docx::write(&back).unwrap()).unwrap();
                 let id = if position == "top" { back.last_section.headers.default } else { back.last_section.footers.default }.unwrap();
                 let reopened = StoryRef::Part(id);
                 assert_eq!(back.plain_text(StoryRef::Body), "Body text");
@@ -94,7 +94,7 @@ fn existing_range_page_field_is_not_duplicated() {
     let id = s.run("insert.header", &json!({"text": "Keep header"})).unwrap()["story"].as_u64().unwrap() as u32;
     let story = StoryRef::Part(id);
     let para = s.doc.para_mut(story, &Path::top(0)).unwrap();
-    para.insert_object(para.len(), InlineObject::FieldStart { instr: "PAGE".into(), locked: true, dirty: true }, &CharProps::default()).unwrap();
+    para.insert_object(para.len(), InlineObject::FieldStart { instr: "PAGE".into(), locked: true }, &CharProps::default()).unwrap();
     para.insert_text(para.len(), "7", &CharProps::default()).unwrap();
     para.insert_object(para.len(), InlineObject::FieldEnd, &CharProps::default()).unwrap();
     let before = s.doc.clone();
@@ -165,7 +165,7 @@ fn existing_page_field_in_nested_text_boxes_is_preserved() {
             assert_eq!(s.sel, selection);
             let mut back = s.doc.clone();
             for _ in 0..2 {
-                back = wordcraft_docx::read(&wordcraft_docx::write(&back).unwrap()).unwrap();
+                back = doc4me_docx::read(&doc4me_docx::write(&back).unwrap()).unwrap();
                 assert_eq!(back.parts.keys().map(|id| fields(&back, StoryRef::Part(*id), "PAGE")).sum::<usize>(), 1);
                 assert_eq!(back.parts.keys().map(|id| fields(&back, StoryRef::Part(*id), "NUMPAGES")).sum::<usize>(), 0);
             }
@@ -199,7 +199,7 @@ fn existing_page_field_in_grouped_text_boxes_is_preserved() {
         assert_eq!(s.sel, selection);
         let mut back = s.doc.clone();
         for _ in 0..2 {
-            back = wordcraft_docx::read(&wordcraft_docx::write(&back).unwrap()).unwrap();
+            back = doc4me_docx::read(&doc4me_docx::write(&back).unwrap()).unwrap();
             assert_eq!(back.parts.keys().map(|id| fields(&back, StoryRef::Part(*id), "PAGE")).sum::<usize>(), 1);
         }
     }
@@ -257,7 +257,7 @@ fn generated_numbers_switch_format_without_losing_neighboring_content() {
             s.run("edit.redo", &json!({})).unwrap();
             assert_eq!(s.doc, after);
         }
-        let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+        let back = doc4me_docx::read(&doc4me_docx::write(&s.doc).unwrap()).unwrap();
         let id = if position == "top" { back.last_section.headers.default } else { back.last_section.footers.default }.unwrap();
         assert!(back.plain_text(StoryRef::Part(id)).starts_with("Keep this\nKeep table"));
         assert_eq!(fields(&back, StoryRef::Part(id), "PAGE"), 1);
@@ -275,7 +275,7 @@ fn repeated_numbering_keeps_clean_state_and_undo_depth() {
             let doc = s.doc.clone();
             s.run("insert.pageNumber", &json!({"position": position, "format": format})).unwrap();
             assert_eq!(s.doc, doc);
-            // KhianKrub: the document is left exactly as it was (above). Upstream also drops the undo step
+            // Doc4Me: the document is left exactly as it was (above). Upstream also drops the undo step
             // and keeps the clean state of any no-op command (its session no-op check, not ported here),
             // so those two assertions are left out.
         }
@@ -288,7 +288,7 @@ fn reopened_empty_header_footer_mark_is_reused_without_a_blank_line() {
         let mut s = Session::new(Document::from_text("Body"));
         let id = s.run(command, &json!({"text": ""})).unwrap()["story"].as_u64().unwrap() as u32;
         s.doc.para_mut(StoryRef::Part(id), &Path::top(0)).unwrap().mark = CharProps { bold: Some(true), italic: Some(true), ..Default::default() };
-        let doc = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+        let doc = doc4me_docx::read(&doc4me_docx::write(&s.doc).unwrap()).unwrap();
         let id = if position == "top" { doc.last_section.headers.default } else { doc.last_section.footers.default }.unwrap();
         let story = StoryRef::Part(id);
         let mark = doc.para(story, &Path::top(0)).unwrap().mark.clone();
@@ -352,7 +352,7 @@ fn reopened_cached_page_numbers_keep_noops_and_gallery_changes() {
                     *result = if instr == "PAGE" { "7" } else { "12" }.into();
                 }
             }
-            let doc = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+            let doc = doc4me_docx::read(&doc4me_docx::write(&s.doc).unwrap()).unwrap();
             let id = if position == "top" { doc.last_section.headers.default } else { doc.last_section.footers.default }.unwrap();
             let story = StoryRef::Part(id);
             let mut s = Session::new(doc);
@@ -371,7 +371,7 @@ fn reopened_cached_page_numbers_keep_noops_and_gallery_changes() {
             let before = s.doc.clone();
             s.run("insert.pageNumber", &json!({"position": position, "format": format})).unwrap();
             assert_eq!(s.doc, before, "identical requests must retain refreshed results");
-            // KhianKrub: the document is left exactly as it was (above). Upstream also drops the undo step
+            // Doc4Me: the document is left exactly as it was (above). Upstream also drops the undo step
             // and keeps the clean state of any no-op command (its session no-op check, not ported here),
             // so those two assertions are left out.
             for (next_format, align) in [("x of y", "right"), ("plain", "left")] {

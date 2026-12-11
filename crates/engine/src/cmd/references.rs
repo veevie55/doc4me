@@ -1059,6 +1059,17 @@ pub fn update_fields(s: &mut Session) -> Result<(), CmdError> {
         let mut updates: Vec<(usize, String)> = Vec::new();
         for (k, o) in p.objects.iter().enumerate() {
             let InlineObject::Field { instr, locked: false, .. } = o else { continue };
+            if instr.trim_start().starts_with('=') {
+                if let Some((table_path, row, cell)) = path.cell()
+                    && let Some(table) = s.doc.table(StoryRef::Body, &table_path)
+                {
+                    let lang = super::default_lang(s);
+                    let result = super::table_formula::evaluate_field_with(table, Some(&s.doc), lang.as_deref(), row, cell, instr)
+                        .map_err(|error| CmdError::Failed(format!("table formula field: {error}")))?;
+                    updates.push((k, result));
+                }
+                continue;
+            }
             let name = doc4me_layout::fields::field_name(instr);
             match name.as_str() {
                 "DATE" | "TIME" | "CREATEDATE" | "SAVEDATE" | "PRINTDATE" => {
@@ -1111,6 +1122,32 @@ pub fn date_picture(instr: &str) -> Option<String> {
         None => rest.split_whitespace().next().unwrap_or(""),
     };
     (!pic.is_empty()).then(|| pic.to_string())
+}
+
+pub(crate) fn refresh_open_date_fields(doc: &mut doc4me_doc::Document) -> Result<(), String> {
+    let mut stories = Vec::with_capacity(doc.parts.len() + 1);
+    stories.push(StoryRef::Body);
+    stories.extend(doc.parts.keys().copied().map(StoryRef::Part));
+    for story in stories {
+        for path in doc.para_paths(story) {
+            let para = doc.para_mut(story, &path).map_err(|error| error.to_string())?;
+            let mut changed = false;
+            for object in &mut para.objects {
+                let InlineObject::Field { instr, result, locked: false, .. } = object else { continue };
+                let name = doc4me_layout::fields::field_name(instr);
+                if !matches!(name.as_str(), "DATE" | "TIME") {
+                    continue;
+                }
+                let picture = date_picture(instr).unwrap_or_else(|| if name == "TIME" { "h:mm am/pm".into() } else { "M/d/yyyy".into() });
+                *result = super::insert::format_date(&picture);
+                changed = true;
+            }
+            if changed {
+                para.touch();
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The text a bookmark marks (field results included), up to its end in the same paragraph or

@@ -225,6 +225,25 @@ fn distributed_lines_ending_in_a_space_still_reach_the_margin() {
     }
 }
 
+#[test]
+fn thai_distributed_manual_break_fills_the_line_but_paragraph_end_does_not() {
+    let text = format!("{THAI}{}ไทย", doc4me_doc::para::LINE_BREAK);
+    let mut doc = Document::new();
+    let mut paragraph = doc4me_doc::Paragraph::with_text(&text, Default::default());
+    paragraph.props.align = Some(doc4me_doc::Align::ThaiDistribute);
+    doc.body = vec![doc4me_doc::para_block(paragraph)];
+
+    let l = lay(&doc);
+    let pl = para_layout(&l, 0);
+    let manual = pl.lines.iter().find(|line| line.end == crate::para::LineEnd::LineBreak).expect("manual line break");
+    let end = |line: &crate::para::Line| line.xs.last().copied().unwrap_or(0.0);
+    assert!((end(manual) - manual.right).abs() < 1.0, "Shift+Enter line reaches the margin: {} of {}", end(manual), manual.right);
+
+    let final_line = pl.lines.iter().find(|line| line.end == crate::para::LineEnd::Para).expect("paragraph end");
+    let gaps = (final_line.c0..final_line.c1).map(|k| final_line.xs[k + 1 - final_line.c0] - final_line.xs[k - final_line.c0] - pl.clusters[k].adv);
+    assert!(gaps.into_iter().all(|gap| gap.abs() < 0.01), "the final line keeps its natural spacing");
+}
+
 /// A one-paragraph document in `font` (Latin and complex script) at `size`, single spaced with no
 /// space before or after, with `chr` applied on top of the defaults.
 fn doc_in(font: &str, size: f32, text: &str, chr: impl FnOnce(&mut doc4me_doc::props::CharProps)) -> Document {

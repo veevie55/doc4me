@@ -3,14 +3,14 @@
 //!
 //! `cargo run --release -p wordcraft-engine --example typing_bench -- doc.docx [keys]`
 
+use doc4me_engine::Session;
 use serde_json::json;
-use wordcraft_engine::Session;
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().ok_or("usage: typing_bench doc.docx [keys]")?;
     let keys: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(40);
-    let mut s = Session::new(wordcraft_engine::doc::Document::new());
+    let mut s = Session::new(doc4me_engine::doc::Document::new());
     s.run("file.open", &json!({"path": path})).map_err(|e| e.to_string())?;
     let first = s.layout().ms;
     let mid = s.doc.body.len() / 2;

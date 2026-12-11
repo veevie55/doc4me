@@ -3,16 +3,16 @@
 Status: review for the owner to decide · nothing ported yet
 
 What the three upstream projects added since our forks last took from them, and what is worth bringing into
-KhianKrub, PhutKrub and KhitKrub before the Windows port. "Worth it" is judged for Thai users of the web apps and the
+Doc4Me, DeckCraft and GridCraft before the Windows port. "Worth it" is judged for Thai users of the web apps and the
 coming Windows builds.
 
 | App | Upstream | Our base | New upstream work | How it comes in |
 |---|---|---|---|---|
-| KhianKrub | storytold/wordcraft, now v0.15.1 | 2026-10-15 (`eae24217`) | 1,458 commits, 89 progress-log entries | By hand, as in UP14: the trees have diverged (egui 0.37, split files) |
-| PhutKrub | storytold/deckcraft, now v0.15.0 | 2026-10-30 (`3a4e30e1`) | 258 commits | A merge: 23 files conflict (today's Presenter View and drafts work, branding, docs) |
-| KhitKrub | storytold/gridcraft, now v0.16.0 | 2026-10-31 (`981fad14`) | 199 commits | A merge: 8 files conflict (icons, theme, widgets, docs) |
+| Doc4Me | storytold/wordcraft, now v0.15.1 | 2026-10-15 (`eae24217`) | 1,458 commits, 89 progress-log entries | By hand, as in UP14: the trees have diverged (egui 0.37, split files) |
+| DeckCraft | storytold/deckcraft, now v0.15.0 | 2026-10-30 (`3a4e30e1`) | 258 commits | A merge: 23 files conflict (today's Presenter View and drafts work, branding, docs) |
+| GridCraft | storytold/gridcraft, now v0.16.0 | 2026-10-31 (`981fad14`) | 199 commits | A merge: 8 files conflict (icons, theme, widgets, docs) |
 
-## KhianKrub (WordCraft)
+## Doc4Me (WordCraft)
 
 Already known from the last round: the desktop app has the UP14 fixes (`docs/upstream-v0.14.md`) but the web app
 doesn't, and table copy/cut (#1784) is still waiting.
@@ -48,11 +48,11 @@ doesn't, and table copy/cut (#1784) is still waiting.
 
 **Skip**
 
-Language packs and Options › Language redesign (European spelling packs; KhianKrub's Thai needs differ), CJK word
+Language packs and Options › Language redesign (European spelling packs; Doc4Me's Thai needs differ), CJK word
 counting, Spanish and French proofing, Arabic interface, mail merge record navigation, MCP and parity-catalog changes,
 Flatpak, FreeBSD and Linux-only fixes, CI.
 
-## PhutKrub (DeckCraft)
+## DeckCraft (DeckCraft)
 
 **Worth it**
 
@@ -71,7 +71,7 @@ like PowerPoint; read-only `slide.actions`.
 
 **Skip**: long English date formats, benchmarks, Flatpak, CI.
 
-## KhitKrub (GridCraft)
+## GridCraft (GridCraft)
 
 **Worth it**
 
@@ -95,10 +95,10 @@ from the system clipboard (desktop only), GNOME/Wayland window fixes.
 
 ## Suggested order
 
-1. **KhitKrub first**: smallest merge (8 conflicts, mostly docs and theme), clear wins (dates, frozen panes).
-2. **PhutKrub**: merge, taking upstream's Presenter View in place of ours; re-check drafts, Thai labels and the
+1. **GridCraft first**: smallest merge (8 conflicts, mostly docs and theme), clear wins (dates, frozen panes).
+2. **DeckCraft**: merge, taking upstream's Presenter View in place of ours; re-check drafts, Thai labels and the
    Save Changes prompt after the merge.
-3. **KhianKrub**: by hand, in batches: UP14 into the web app, then layout and list fixes, then file fidelity and the
+3. **Doc4Me**: by hand, in batches: UP14 into the web app, then layout and list fixes, then file fidelity and the
    security caps, then table copy/cut.
 4. Then the Windows port of all three.
 

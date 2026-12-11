@@ -6,8 +6,8 @@
 
 use std::io::Read;
 
+use doc4me_engine::{Session, io};
 use serde_json::json;
-use wordcraft_engine::{Session, io};
 
 fn document_xml(docx: &[u8]) -> String {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
@@ -25,7 +25,7 @@ fn footer_numbers(s: &mut Session) -> Vec<String> {
             pg.footer
                 .iter()
                 .flat_map(|it| match it {
-                    wordcraft_layout::Placed::Lines { para, .. } => para.shown.iter().map(|x| x.1.clone()).collect(),
+                    doc4me_layout::Placed::Lines { para, .. } => para.shown.iter().map(|x| x.1.clone()).collect(),
                     _ => Vec::new(),
                 })
                 .collect::<String>()
@@ -35,7 +35,7 @@ fn footer_numbers(s: &mut Session) -> Vec<String> {
 
 /// Front matter in roman numerals from i, then the body in decimal from 1, its footer unlinked.
 fn thesis() -> Session {
-    let mut s = Session::new(wordcraft_doc::Document::default());
+    let mut s = Session::new(doc4me_doc::Document::default());
     for (i, text) in ["คำนำ", "สารบัญ"].iter().enumerate() {
         if i > 0 {
             s.run("insert.pageBreak", &json!({})).unwrap();

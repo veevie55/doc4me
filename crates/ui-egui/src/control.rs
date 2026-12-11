@@ -179,12 +179,13 @@ pub fn handle(app: &mut WordApp, ctx: &egui::Context, req: &ControlRequest) -> O
         }
         "engine.commands" => {
             let reg = app.session.registry.clone();
-            ok(Value::Array(
-                reg.all()
+            let mut commands: Vec<Value> = reg
+                .all()
                     .iter()
                     .map(|c| json!({"id": c.id, "label": c.label, "location": c.location, "shortcut": c.shortcut, "params": c.params, "enabled": (c.enabled)(&app.session).is_none()}))
-                    .collect(),
-            ))
+                    .collect();
+            commands.extend(crate::printing::commands(app));
+            ok(Value::Array(commands))
         }
         "document.inspect" => match app.session.run("document.inspect", p) {
             Ok(v) => ok(v),

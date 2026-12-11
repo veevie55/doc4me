@@ -9,10 +9,10 @@
 //! command's `unit`; without one the stamp shows "(ชื่อหน่วยงาน)" to type over.
 
 use serde_json::{Value, json};
-use wordcraft_doc::control::{ContentControl, ControlKind};
-use wordcraft_doc::para::{Anchor, Float, FloatAlign, InlineObject, ShapeKind, Wrap};
-use wordcraft_doc::props::{Align, CharProps, LineSpacing, ParaProps, Rgb, TabAlign, TabLeader, TabStop, TextColor};
-use wordcraft_doc::{Paragraph, PartKind, StoryRef, TextBody, para_block};
+use doc4me_doc::control::{ContentControl, ControlKind};
+use doc4me_doc::para::{Anchor, Float, FloatAlign, InlineObject, ShapeKind, Wrap};
+use doc4me_doc::props::{Align, CharProps, LineSpacing, ParaProps, Rgb, TabAlign, TabLeader, TabStop, TextColor};
+use doc4me_doc::{Paragraph, PartKind, StoryRef, TextBody, para_block};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -275,10 +275,10 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("stamp.rename", "Rename Stamp", "Insert › Text › Stamp", rename).params(r#"{"name": string, "to": string}"#),
         CommandSpec::new("stamp.delete", "Delete Stamp", "Insert › Text › Stamp", delete).params(r#"{"name": string}"#),
         CommandSpec::new("stamp.export", "Export My Stamps", "Insert › Text › Stamp", export)
-            .params(r#"{"names"?: [string] (default: all)} → {"file": text of a .krubstamp file, "count"}"#)
+            .params(r#"{"names"?: [string] (default: all)} → {"file": text of a .doc4mestamp file, "count"}"#)
             .pure(),
         CommandSpec::new("stamp.import", "Import Stamps", "Insert › Text › Stamp", import)
-            .params(r#"{"data": text of a .krubstamp file} | {"path": string} — added to your stamps; a name you already have gets a number"#),
+            .params(r#"{"data": text of a .doc4mestamp file} | {"path": string} — added to your stamps; a name you already have gets a number"#),
     ]
 }
 
@@ -297,7 +297,7 @@ pub const MAX_NAME_CHARS: usize = 80;
 const PREVIEW_LINES: usize = 14;
 const PREVIEW_CHARS: usize = 60;
 /// The extension of an exported stamps file.
-pub const FILE_EXT: &str = "krubstamp";
+pub const FILE_EXT: &str = "doc4mestamp";
 /// Largest stamps file read, bytes.
 const MAX_FILE_BYTES: u64 = 32 << 20;
 
@@ -364,14 +364,14 @@ pub fn clean_name(n: &str) -> Option<String> {
 
 /// What Save Selection as Stamp keeps: the selected drawing, the text box the caret is in, or
 /// the selected text. Its start and end.
-fn stamp_source(s: &Session) -> Option<(wordcraft_doc::Pos, wordcraft_doc::Pos)> {
-    let w = wordcraft_doc::para::OBJ.len_utf8();
+fn stamp_source(s: &Session) -> Option<(doc4me_doc::Pos, doc4me_doc::Pos)> {
+    let w = doc4me_doc::para::OBJ.len_utf8();
     if let Some((at, _)) = super::objects::object_selection(s) {
-        let end = wordcraft_doc::Pos { off: at.off + w, ..at.clone() };
+        let end = doc4me_doc::Pos { off: at.off + w, ..at.clone() };
         return Some((at, end));
     }
     if let Some((at, _)) = super::objects::text_box_target(s) {
-        let end = wordcraft_doc::Pos { off: at.off + w, ..at.clone() };
+        let end = doc4me_doc::Pos { off: at.off + w, ..at.clone() };
         return Some((at, end));
     }
     let (a, b) = s.sel.ordered();
@@ -379,7 +379,7 @@ fn stamp_source(s: &Session) -> Option<(wordcraft_doc::Pos, wordcraft_doc::Pos)>
 }
 
 /// The gallery's picture of fragment `f`: its first text box's lines, outline, ink and shape.
-fn preview(f: &wordcraft_doc::edit::Fragment) -> (Vec<String>, bool, Option<String>, f32) {
+fn preview(f: &doc4me_doc::edit::Fragment) -> (Vec<String>, bool, Option<String>, f32) {
     let mut shape = None;
     for b in &f.blocks {
         if let Some(p) = b.as_para() {
@@ -392,7 +392,7 @@ fn preview(f: &wordcraft_doc::edit::Fragment) -> (Vec<String>, bool, Option<Stri
             }
         }
     }
-    let lines_of = |blocks: &wordcraft_doc::Blocks| -> (Vec<String>, Option<String>) {
+    let lines_of = |blocks: &doc4me_doc::Blocks| -> (Vec<String>, Option<String>) {
         let mut lines = Vec::new();
         let mut ink = None;
         for b in blocks.iter() {
@@ -402,7 +402,7 @@ fn preview(f: &wordcraft_doc::edit::Fragment) -> (Vec<String>, bool, Option<Stri
                 match ch {
                     '\u{2610}' | '\u{2612}' => line.push_str("[]"),
                     '\t' => line.push_str("  "),
-                    c if c == wordcraft_doc::para::OBJ || c.is_control() => {}
+                    c if c == doc4me_doc::para::OBJ || c.is_control() => {}
                     c => line.push(c),
                 }
             }
@@ -425,7 +425,7 @@ fn preview(f: &wordcraft_doc::edit::Fragment) -> (Vec<String>, bool, Option<Stri
             (lines, border, ink, aspect)
         }
         None => {
-            let blocks: wordcraft_doc::Blocks = f.blocks.iter().cloned().map(std::sync::Arc::new).collect();
+            let blocks: doc4me_doc::Blocks = f.blocks.iter().cloned().map(std::sync::Arc::new).collect();
             let (lines, ink) = lines_of(&blocks);
             (lines, false, ink, 0.0)
         }
@@ -433,7 +433,7 @@ fn preview(f: &wordcraft_doc::edit::Fragment) -> (Vec<String>, bool, Option<Stri
 }
 
 /// Keep `frag` (from this document) as stamp `name`.
-fn keep(s: &Session, frag: &wordcraft_doc::edit::Fragment, name: String, category: String) -> Result<UserStamp, CmdError> {
+fn keep(s: &Session, frag: &doc4me_doc::edit::Fragment, name: String, category: String) -> Result<UserStamp, CmdError> {
     let data = super::paste::keep_payload(&s.doc, frag).ok_or_else(|| CmdError::Failed("this is too large to keep as a stamp".into()))?;
     if data.len() > MAX_STAMP_BYTES {
         return Err(CmdError::Failed(format!("a stamp can be at most {} KB (pictures included)", MAX_STAMP_BYTES / 1024)));
@@ -491,7 +491,7 @@ fn delete(s: &mut Session, v: &Value) -> CmdResult {
 
 /// The text of a stamps file holding `stamps`.
 pub fn file_text(stamps: &[UserStamp]) -> String {
-    serde_json::to_string_pretty(&json!({"kruboffice": "stamps", "version": 1, "stamps": stamps})).unwrap_or_default()
+    serde_json::to_string_pretty(&json!({"Doc4Me": "stamps", "version": 1, "stamps": stamps})).unwrap_or_default()
 }
 
 fn export(s: &mut Session, v: &Value) -> CmdResult {
@@ -516,9 +516,9 @@ fn import(s: &mut Session, v: &Value) -> CmdResult {
         }
         _ => return Err(CmdError::Params("`data` (the file's text) or `path`".into())),
     };
-    let file: Value = serde_json::from_str(&text).map_err(|_| CmdError::Failed("this isn't a KhianKrub stamps file".into()))?;
-    if file.get("kruboffice").and_then(Value::as_str) != Some("stamps") {
-        return Err(CmdError::Failed("this isn't a KhianKrub stamps file".into()));
+    let file: Value = serde_json::from_str(&text).map_err(|_| CmdError::Failed("this isn't a Doc4Me stamps file".into()))?;
+    if file.get("Doc4Me").and_then(Value::as_str) != Some("stamps") {
+        return Err(CmdError::Failed("this isn't a Doc4Me stamps file".into()));
     }
     let stamps = clean_stamps(file.get("stamps").unwrap_or(&Value::Null));
     let mut added = Vec::new();
@@ -658,7 +658,7 @@ fn paragraphs(st: &Stamp, unit: Option<&str>, ink: Rgb, ids: &mut impl Iterator<
 }
 
 /// How tall stamp `st` is: its lines at single spacing in TH Sarabun New (TH Sarabun New's single
-/// line is about 1.5 em, measured in KhianKrub) and the box's margins. The box also grows to its
+/// line is about 1.5 em, measured in Doc4Me) and the box's margins. The box also grows to its
 /// text in Word (`auto_fit`).
 pub fn height(st: &Stamp) -> f32 {
     st.lines.len() as f32 * st.size * 1.53 + INSET_TB + 2.0
@@ -734,7 +734,7 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wordcraft_doc::Document;
+    use doc4me_doc::Document;
 
     fn session() -> Session {
         Session::new(Document::from_text("ข้อความ"))
@@ -746,7 +746,7 @@ mod tests {
 
     fn checks(s: &Session, part: u32) -> Vec<i64> {
         let mut ids = Vec::new();
-        wordcraft_doc::control::walk_controls(&s.doc.parts[&part].blocks, &mut |c| {
+        doc4me_doc::control::walk_controls(&s.doc.parts[&part].blocks, &mut |c| {
             if matches!(c.kind, ControlKind::CheckBox { .. }) {
                 ids.extend(c.id);
             }
@@ -855,9 +855,9 @@ mod tests {
         all.dedup();
         assert_eq!(all.len(), n, "no id twice");
         // Tick the first box of the first stamp.
-        s.sel = Selection::caret(wordcraft_doc::Pos { story: StoryRef::Part(a), path: wordcraft_doc::Path::top(1), off: 0 });
+        s.sel = Selection::caret(doc4me_doc::Pos { story: StoryRef::Part(a), path: doc4me_doc::Path::top(1), off: 0 });
         s.run("developer.toggleCheckBox", &json!({"value": true})).unwrap();
-        assert!(box_text(&s, a).contains(wordcraft_doc::control::CHECKED));
+        assert!(box_text(&s, a).contains(doc4me_doc::control::CHECKED));
     }
 
     #[test]
@@ -886,13 +886,13 @@ mod tests {
             s.sel = Selection::caret(s.doc.end_of(StoryRef::Body));
             s.run("insert.stamp", &json!({"id": st.id})).unwrap();
         }
-        let bytes = wordcraft_docx::write(&s.doc).unwrap();
-        let back = wordcraft_docx::read(&bytes).unwrap();
+        let bytes = doc4me_docx::write(&s.doc).unwrap();
+        let back = doc4me_docx::read(&bytes).unwrap();
         let mut boxes = 0;
         let mut ticks = 0;
         for p in back.parts.values().filter(|p| p.kind == PartKind::TextBox) {
             boxes += 1;
-            wordcraft_doc::control::walk_controls(&p.blocks, &mut |c| {
+            doc4me_doc::control::walk_controls(&p.blocks, &mut |c| {
                 if matches!(c.kind, ControlKind::CheckBox { .. }) {
                     ticks += 1;
                 }
@@ -906,7 +906,7 @@ mod tests {
 #[cfg(test)]
 mod mine_tests {
     use super::*;
-    use wordcraft_doc::Document;
+    use doc4me_doc::Document;
 
     fn session() -> Session {
         Session::new(Document::from_text("ข้อความ"))

@@ -143,6 +143,16 @@ impl Session {
     /// The document as the PDF of a print job `v` describes (see [`plan`]), with the number of
     /// distinct pages chosen and copies. Does not touch the document.
     pub fn print_pdf(&self, v: &Value) -> Result<(Vec<u8>, PrintPlan), CmdError> {
+        self.print_pdf_with_links(v, true)
+    }
+
+    /// The document as a PDF for a physical printer. Clickable links are omitted because printer
+    /// drivers may apply page fitting to PDF annotations; saved print PDFs keep them.
+    pub fn print_pdf_for_printer(&self, v: &Value) -> Result<(Vec<u8>, PrintPlan), CmdError> {
+        self.print_pdf_with_links(v, false)
+    }
+
+    fn print_pdf_with_links(&self, v: &Value, include_links: bool) -> Result<(Vec<u8>, PrintPlan), CmdError> {
         // Print Markup (File › Print) decides whether tracked changes and comments print.
         let markup = crate::cmd::file::export_options(self, v);
         let lay = self.export_layout_with(markup.markup);
@@ -153,6 +163,7 @@ impl Session {
             tagged: plan.copies <= 1,
             include_markup: markup.markup,
             comments: markup.comments,
+            include_links,
             ..Default::default()
         };
         let bytes = doc4me_pdf::export_layout(&self.doc, &lay, &opts).map_err(|e| CmdError::Failed(e.to_string()))?;

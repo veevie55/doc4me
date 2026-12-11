@@ -168,7 +168,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"filter"?: [{"field": name, "op": "eq|ne|lt|gt|le|ge|blank|notBlank|contains|notContains", "value"?: string, "or"?: bool (joined to the rule before by Or; And binds first)}], "sort"?: [{"field": name, "descending"?: bool}], "clear"?: true} → {"records", "of", "query"}: the records the merge uses and their order (numbers compare as numbers, text without regard to case); no parameters returns the query in effect"#)
             .when(has_list),
         CommandSpec::new("mailings.filterRecipients", "Filter Recipients", "Mailings › Edit Recipient List", filter_recipients_compat)
-            .params(r#"{"rules"?: [{"field": string, "op": "equal|notEqual|less|greater|lessOrEqual|greaterOrEqual|blank|notBlank|contains|notContains", "value"?: string, "join"?: "and|or"}], "sort"?: [{"field": string, "descending"?: bool}]} (Khiankrub-compatible Filter and Sort command)"#)
+            .params(r#"{"rules"?: [{"field": string, "op": "equal|notEqual|less|greater|lessOrEqual|greaterOrEqual|blank|notBlank|contains|notContains", "value"?: string, "join"?: "and|or"}], "sort"?: [{"field": string, "descending"?: bool}]} (Doc4Me-compatible Filter and Sort command)"#)
             .when(has_list),
         CommandSpec::new("mailings.sortRecipients", "Sort Recipients", "Mailings › Edit Recipient List", sort_recipients_compat)
             .params(r#"{"sort"?: [{"field": string, "descending"?: bool}]} | {"field": string, "descending"?: bool} (keeps the current filter)"#)
@@ -640,7 +640,7 @@ fn query(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"records": s.merge.rows.len(), "of": of, "query": s.merge.query}))
 }
 
-/// Accept Khiankrub's split filter API while sharing Doc4Me's combined query implementation.
+/// Accept Doc4Me's split filter API while sharing Doc4Me's combined query implementation.
 fn filter_recipients_compat(s: &mut Session, v: &Value) -> CmdResult {
     let mut filters = Vec::new();
     if let Some(rules) = v.get("rules") {

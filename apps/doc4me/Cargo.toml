@@ -84,3 +84,5 @@ sha2 = { workspace = true }
 # File › Print opens the PDF in the system's default viewer (`xdg-open`/`gio` on Linux and BSD, the
 # file association on Windows, `open` on macOS) without blocking; already in the tree via egui_kittest.
 open = "5.4"
+# File › Print: printer discovery and spooler submission without blocking the UI.
+craft-print = { git = "https://github.com/storytold/craft-libs", rev = "d27646a5f7c8b4fc85d9dd3213b8c88b58e0088d" }

@@ -58,6 +58,7 @@ pub mod dialogs_review;
 pub mod dialogs_ribbon;
 pub mod dialogs_smart_art;
 pub mod dialogs_style;
+pub mod dialogs_table_style;
 pub mod dialogs_templates;
 pub mod dialogs_wphelp;
 pub mod dictate;
@@ -96,6 +97,7 @@ pub mod paste_picture;
 pub mod pointer;
 pub mod previews;
 pub mod print_page;
+pub mod printing;
 pub mod read_aloud;
 pub mod ribbon;
 pub mod ribbon_keys;
@@ -155,6 +157,10 @@ pub struct Services {
     /// download, no intermediate file). Desktop: the PDF opens in the system's viewer (a temporary
     /// file), where the user prints (#15). An error means nothing was opened.
     pub print: Option<Box<dyn Fn(&[u8]) -> Result<(), String>>>,
+    /// Discover system printers without blocking the UI thread.
+    pub printers: Option<printing::Discover>,
+    /// Submit a prepared PDF to the selected system printer.
+    pub print_native: Option<printing::Submit>,
     /// Desktop: the picture on the system clipboard, if any — egui's paste only carries text
     /// (#45). Read when Paste finds no text; see [`paste_picture`].
     pub clipboard_picture: Option<Box<dyn Fn() -> Option<paste_picture::ClipboardPicture>>>,
@@ -451,6 +457,9 @@ pub struct WordApp {
     pub session: Session,
     pub ui: UiState,
     pub services: Services,
+    /// File › Print: asynchronous native printer discovery and job state.
+    pub printing: printing::State,
+    print_feedback_seen: Option<printing::Feedback>,
     pub canvas: canvas::CanvasState,
     /// View › Window: the split pane and the other windows on the document.
     pub windows: windows::Windows,
@@ -679,6 +688,8 @@ impl WordApp {
             session,
             ui: UiState::default(),
             services,
+            printing: printing::State::default(),
+            print_feedback_seen: None,
             canvas: canvas::CanvasState::default(),
             windows: windows::Windows::default(),
             screen_clip: None,
@@ -1263,11 +1274,24 @@ impl WordApp {
     /// The window's close button (or the system) asked to quit. Returns true to let the window
     /// close; with unsaved changes it asks first and returns false.
     pub fn close_requested(&mut self) -> bool {
+        if self.printing.busy() {
+            return false;
+        }
         if self.quit_requested || !self.session.dirty {
             return true;
         }
         let _ = self.run("file.close", json!({}));
         false
+    }
+
+    pub fn poll_printing(&mut self, ctx: &egui::Context) {
+        self.printing.poll(ctx);
+        if self.print_feedback_seen != self.printing.message {
+            self.print_feedback_seen = self.printing.message.clone();
+            if let Some(message) = &self.printing.message {
+                self.status(printing::feedback(message, |text| i18n::t(text).to_string()));
+            }
+        }
     }
 
     fn after_command(&mut self, id: &str) {
@@ -1650,7 +1674,11 @@ impl WordApp {
             // Send the document to the system print flow (web, desktop). `file.print` opens the Print
             // page; this is the button on it, and the one programmatic call that opens system UI
             // here, like `ui.openFileDialog` — only when the host can print.
-            "ui.print" => return Some(self.print_to_system(p)),
+            "ui.printSettings" => return Some(printing::settings(&mut self.printing, p, self.services.printers.as_ref())),
+            "ui.printSubmit" => return Some(printing::submit(self, p)),
+            "ui.print" => {
+                return Some(if self.services.print_native.is_some() { printing::submit(self, p) } else { self.print_to_system(p) });
+            }
             // File › Options › General › Make Doc4Me the default… changes the user's system
             // default apps (Linux) or opens system settings (Windows), so only a click on that
             // button does it ([`WordApp::make_default_app`]); scripts, the control channel and
@@ -2020,6 +2048,7 @@ impl WordApp {
         let lang = i18n::Lang::from_pref(&self.ui.language);
         i18n::set_current(lang);
         self.poll_cloud_drive();
+        self.poll_printing(ctx);
         // New documents are written in the interface's language when Doc4Me can proof it
         // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
         if self.applied_editing != Some(lang) {
@@ -2724,12 +2753,7 @@ mod tests {
         WordApp::new(Session::new(doc4me_doc::Document::new()), Services::default())
     }
 
-    fn cloud_file(
-        provider: cloud_drive::CloudProvider,
-        name: &str,
-        remote_name: &str,
-        mime_type: Option<&str>,
-    ) -> cloud_drive::CloudFile {
+    fn cloud_file(provider: cloud_drive::CloudProvider, name: &str, remote_name: &str, mime_type: Option<&str>) -> cloud_drive::CloudFile {
         cloud_drive::CloudFile {
             provider,
             id: "file-id".into(),
@@ -2752,12 +2776,7 @@ mod tests {
             assert_eq!(WordApp::cloud_save_name(&legacy).as_deref(), Some("Report.docx"));
         }
 
-        let google_doc = cloud_file(
-            cloud_drive::CloudProvider::GoogleDrive,
-            "Plan.docx",
-            "Plan",
-            Some("application/vnd.google-apps.document"),
-        );
+        let google_doc = cloud_file(cloud_drive::CloudProvider::GoogleDrive, "Plan.docx", "Plan", Some("application/vnd.google-apps.document"));
         assert_eq!(WordApp::cloud_save_name(&google_doc).as_deref(), Some("Plan.docx"));
 
         let onedrive_docx = cloud_file(cloud_drive::CloudProvider::OneDrive, "Report.docx", "Report.docx", None);

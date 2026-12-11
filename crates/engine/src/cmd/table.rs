@@ -1166,7 +1166,7 @@ fn selection_borders(t: &mut Table, cells: &std::collections::BTreeSet<(usize, u
     }
 }
 
-fn cell_text(c: &doc4me_doc::Cell) -> String {
+pub(super) fn cell_text(c: &doc4me_doc::Cell) -> String {
     c.blocks.iter().filter_map(|b| b.as_para().map(|p| p.plain_text())).collect::<Vec<_>>().join("\n")
 }
 
@@ -1299,41 +1299,10 @@ fn to_text(s: &mut Session, v: &Value) -> CmdResult {
 fn formula(s: &mut Session, v: &Value) -> CmdResult {
     let (tp, r, c) = cell(s)?;
     let f = p::str(v, "formula").unwrap_or("=SUM(ABOVE)").to_ascii_uppercase();
-    let valid = ["SUM", "AVERAGE", "COUNT", "MAX", "MIN", "PRODUCT"]
-        .iter()
-        .any(|name| ["ABOVE", "LEFT"].iter().any(|direction| f == format!("={name}({direction})")));
-    if !valid {
-        return Err(CmdError::Params("use SUM, AVERAGE, COUNT, MAX, MIN or PRODUCT with ABOVE or LEFT".into()));
-    }
     let t = s.doc.table(s.sel.focus.story, &tp).cloned().ok_or_else(|| CmdError::Failed("no table".into()))?;
-    let nums: Vec<f64> = if f.contains("LEFT") {
-        t.rows
-            .get(r)
-            .map(|row| row.cells.iter().take(c).filter_map(|x| cell_text(x).trim().replace([',', '$'], "").parse().ok()).collect())
-            .unwrap_or_default()
-    } else {
-        t.rows.iter().take(r).filter_map(|row| row.cells.get(c)).filter_map(|x| cell_text(x).trim().replace([',', '$'], "").parse().ok()).collect()
-    };
-    let nums: Vec<f64> = nums.into_iter().filter(|n| n.is_finite()).collect();
-    let val = if nums.is_empty() {
-        0.0
-    } else if f.starts_with("=AVERAGE") {
-        if nums.is_empty() { 0.0 } else { nums.iter().sum::<f64>() / nums.len() as f64 }
-    } else if f.starts_with("=COUNT") {
-        nums.len() as f64
-    } else if f.starts_with("=MAX") {
-        nums.iter().copied().fold(f64::MIN, f64::max)
-    } else if f.starts_with("=MIN") {
-        nums.iter().copied().fold(f64::MAX, f64::min)
-    } else if f.starts_with("=PRODUCT") {
-        nums.iter().product()
-    } else {
-        nums.iter().sum()
-    };
-    if !val.is_finite() {
-        return Err(CmdError::Failed("the formula result is outside the numeric range".into()));
-    }
-    let text = if val.fract() == 0.0 && val.abs() < 1e15 { format!("{}", val as i64) } else { format!("{val:.2}") };
+    let lang = super::default_lang(s);
+    let val = super::table_formula::evaluate_with(&t, Some(&s.doc), lang.as_deref(), r, c, &f)?;
+    let text = super::table_formula::format_result(val);
     let props = s.typing_props();
     let at = s.sel.focus.clone();
     let end = s.doc.insert_object(

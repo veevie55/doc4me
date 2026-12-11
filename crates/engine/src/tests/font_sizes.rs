@@ -1,7 +1,7 @@
 //! Relative font sizes keep each selected run's size (#4903).
 
 use serde_json::json;
-use wordcraft_doc::{Document, Pos};
+use doc4me_doc::{Document, Pos};
 
 use crate::Session;
 
@@ -55,8 +55,8 @@ fn relative_font_sizes_preserve_mixed_runs_and_one_undo() {
 
 #[test]
 fn relative_font_sizes_resolve_styles_and_preserve_other_properties() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::styles::{Style, StyleKind};
+    use doc4me_doc::props::CharProps;
+    use doc4me_doc::styles::{Style, StyleKind};
 
     let mut s = mixed();
     s.doc.styles.default_chr.size_cs = Some(30.0);
@@ -75,7 +75,7 @@ fn relative_font_sizes_resolve_styles_and_preserve_other_properties() {
         ..Default::default()
     });
     for block in 0..2 {
-        let p = s.doc.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(block)).unwrap();
+        let p = s.doc.para_mut(doc4me_doc::StoryRef::Body, &doc4me_doc::Path::top(block)).unwrap();
         p.props.style = Some(if block == 0 { "Large" } else { "Normal" }.into());
         for c in std::iter::once(&mut p.mark).chain(p.runs.iter_mut().map(|r| &mut r.props)) {
             c.size = None;
@@ -138,7 +138,7 @@ fn relative_font_sizes_keep_the_caret_and_word_targets() {
 
 #[test]
 fn relative_font_sizes_keep_column_and_cell_targets() {
-    use wordcraft_doc::{Path, StoryRef};
+    use doc4me_doc::{Path, StoryRef};
 
     let mut s = super::column_doc();
     super::block(&mut s);
@@ -198,7 +198,7 @@ fn relative_font_sizes_keep_bounds_protection_and_saved_sizes() {
 fn relative_font_sizes_keep_paragraph_mark_link_filtering() {
     let mut s = mixed();
     for (block, style) in [(0, "Hyperlink"), (1, "CustomLink")] {
-        let p = s.doc.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(block)).unwrap();
+        let p = s.doc.para_mut(doc4me_doc::StoryRef::Body, &doc4me_doc::Path::top(block)).unwrap();
         p.mark.link = Some("https://example.test/mark".into());
         p.mark.style = Some(style.into());
         p.runs[0].props.link = Some("https://example.test/text".into());

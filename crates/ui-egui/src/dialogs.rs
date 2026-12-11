@@ -753,7 +753,7 @@ pub struct TableRegion {
 const REGION_LABELS: [&str; 7] = ["Whole Table", "Header Row", "Total Row", "First Column", "Last Column", "Banded Rows", "Banded Columns"];
 
 /// The regions of table style `id` as resolved through its based-on chain.
-fn table_regions(app: &WordApp, id: &str) -> Box<[TableRegion; 7]> {
+pub(crate) fn table_regions(app: &WordApp, id: &str) -> Box<[TableRegion; 7]> {
     let Some(st) = app.session.doc.styles.table_style(id) else { return Default::default() };
     let p = &st.parts;
     let hex = |c: Option<doc4me_doc::Rgb>| c.map(|c| c.hex()).unwrap_or_default();
@@ -895,7 +895,7 @@ fn table_style_preview(ui: &mut Ui, style: Option<&doc4me_doc::styles::TableStyl
 }
 
 /// The style of the table at the caret, when it is a table style.
-fn current_table_style(app: &WordApp) -> Option<String> {
+pub(crate) fn current_table_style(app: &WordApp) -> Option<String> {
     let s = &app.session;
     let (tp, _, _) = s.sel.focus.path.cell()?;
     let id = s.doc.table(s.sel.focus.story, &tp)?.props.style.clone()?;
@@ -1314,20 +1314,8 @@ impl Dialog {
             }
             "newStyle" => Dialog::NewStyle { name: "Style1".into(), based_on: "Normal".into(), back: false },
             "manageStyles" => Dialog::ManageStyles { alphabetical: false, selected: s("style") },
-            "newTableStyle" => {
-                let based_on = current_table_style(app).unwrap_or_else(|| "TableGrid".into());
-                let styles = &app.session.doc.styles;
-                let name = (1..1000).map(|i| format!("Table Style {i}")).find(|n| styles.find(n).is_none()).unwrap_or_default();
-                let regions = table_regions(app, &based_on);
-                Dialog::TableStyle { id: None, name, based_on, region: 0, basis: regions.clone(), regions }
-            }
-            "modifyTableStyle" => {
-                let id = current_table_style(app)?;
-                let st = app.session.doc.styles.get(&id)?;
-                let (name, based_on) = (st.name.clone(), st.based_on.clone().unwrap_or_default());
-                let regions = table_regions(app, &id);
-                Dialog::TableStyle { id: Some(id), name, based_on, region: 0, basis: regions.clone(), regions }
-            }
+            "newTableStyle" => crate::dialogs_table_style::open(app, "newTableStyle")?,
+            "modifyTableStyle" => crate::dialogs_table_style::open(app, "modifyTableStyle")?,
             "commands" => Dialog::Commands { query: String::new() },
             "icons" => Dialog::Icons { query: String::new(), category: String::new(), selected: String::new() },
             "tableProperties" => {
@@ -3289,7 +3277,6 @@ fn body(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
                     });
                 ui.end_row();
             });
-            // A new style shows its new base's formatting; a modified one keeps its own.
             if rebased && id.is_none() {
                 *regions = table_regions(app, based_on);
                 *basis = regions.clone();
@@ -3310,8 +3297,6 @@ fn body(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
                     ui.end_row();
                 });
             }
-            // Live preview: the style as OK would leave it, on the current table's options with
-            // the region being edited turned on.
             let v = table_style_params(id.as_deref(), name, based_on, regions, basis);
             let mut look = app
                 .session
@@ -3430,11 +3415,7 @@ fn body(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
             // The developer's name, the same in every language (its row in each catalog is the name itself).
             ui.label(egui::RichText::new(tl!("Chatrawichai Chanprom (veevie55)")).font(semibold(15.0)));
             ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors."))
-                    .small()
-                    .weak(),
-            );
+            ui.label(egui::RichText::new(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.")).small().weak());
             let (ok, cancel) = buttons(ui, tl!("Close"));
             ok || cancel
         }

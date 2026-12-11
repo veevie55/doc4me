@@ -825,7 +825,7 @@ impl LabelMode {
     }
 }
 
-const LABEL_MODE_PROP: &str = "KrubOffice.CaptionListLabels";
+const LABEL_MODE_PROP: &str = "Doc4Me.CaptionListLabels";
 
 pub fn label_mode(doc: &Document, label: &str) -> LabelMode {
     doc.custom_prop(LABEL_MODE_PROP)

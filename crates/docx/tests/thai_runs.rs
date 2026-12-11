@@ -5,8 +5,8 @@
 
 use std::io::Read;
 
-use wordcraft_doc::props::{Align, CharProps};
-use wordcraft_doc::{Document, para_block};
+use doc4me_doc::props::{Align, CharProps};
+use doc4me_doc::{Document, para_block};
 
 fn part(bytes: &[u8], name: &str) -> String {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
@@ -26,15 +26,15 @@ fn doc(text: &str) -> Document {
 #[test]
 fn thai_text_is_written_in_complex_script_runs() {
     let text = "ในยามเช้าตรู่ ที่สายหมอก Word 2024 แสงแดด.";
-    let out = wordcraft_docx::write(&doc(text)).unwrap();
+    let out = doc4me_docx::write(&doc(text)).unwrap();
     let body = part(&out, "word/document.xml");
     assert!(body.contains(r#"<w:r><w:rPr><w:cs/></w:rPr><w:t xml:space="preserve">ในยามเช้าตรู่ ที่สายหมอก</w:t></w:r>"#), "{body}");
     assert!(body.contains(r#"<w:r><w:t xml:space="preserve"> Word 2024 </w:t></w:r>"#), "{body}");
     assert!(body.contains(r#"<w:r><w:rPr><w:cs/></w:rPr><w:t xml:space="preserve">แสงแดด</w:t></w:r>"#), "{body}");
     // The text reads back whole, and saving again adds no further marks or runs.
-    let back = wordcraft_docx::read(&out).unwrap();
+    let back = doc4me_docx::read(&out).unwrap();
     assert_eq!(back.body[0].as_para().unwrap().text, text);
-    let again = part(&wordcraft_docx::write(&back).unwrap(), "word/document.xml");
+    let again = part(&doc4me_docx::write(&back).unwrap(), "word/document.xml");
     assert_eq!(again.matches("<w:cs/>").count(), 2, "{again}");
 }
 
@@ -46,13 +46,13 @@ fn bold_thai_stays_bold_in_word() {
         r.props = CharProps { bold: Some(true), ..r.props.clone() };
     }
     d.body = vec![para_block(p)];
-    let body = part(&wordcraft_docx::write(&d).unwrap(), "word/document.xml");
+    let body = part(&doc4me_docx::write(&d).unwrap(), "word/document.xml");
     assert!(body.contains("<w:b/><w:bCs/>") && body.contains("<w:cs/>"), "{body}");
 }
 
 #[test]
 fn latin_text_is_unchanged() {
-    let body = part(&wordcraft_docx::write(&doc("Plain English, 2024.")).unwrap(), "word/document.xml");
+    let body = part(&doc4me_docx::write(&doc("Plain English, 2024.")).unwrap(), "word/document.xml");
     assert!(!body.contains("<w:cs/>"), "{body}");
     assert!(body.contains(r#"<w:r><w:t xml:space="preserve">Plain English, 2024.</w:t></w:r>"#), "{body}");
 }

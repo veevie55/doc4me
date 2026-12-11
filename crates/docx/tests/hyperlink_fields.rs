@@ -4,7 +4,7 @@
 
 use std::io::Write;
 
-use wordcraft_doc::{Document, InlineObject, Paragraph};
+use doc4me_doc::{Document, InlineObject, Paragraph};
 
 fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zw = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -45,7 +45,7 @@ const STYLED: &str = r#"<w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t>Ex
 
 #[test]
 fn a_hyperlink_field_reads_as_linked_text() {
-    let d = wordcraft_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/""#, STYLED)))).unwrap();
+    let d = doc4me_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/""#, STYLED)))).unwrap();
     let p = para(&d);
     assert_eq!(p.text, "See Example", "the result is text, not a field object");
     assert!(!p.objects.iter().any(|o| matches!(o, InlineObject::Field { .. })));
@@ -58,8 +58,8 @@ fn a_hyperlink_field_reads_as_linked_text() {
 /// The same link written as `w:hyperlink` (what most Word versions write) reads the same.
 #[test]
 fn a_hyperlink_element_and_field_read_alike() {
-    let el = wordcraft_docx::read(&docx(&format!(r#"<w:p>{SEE}<w:hyperlink r:id="rId4" w:history="1">{STYLED}</w:hyperlink></w:p>"#))).unwrap();
-    let fld = wordcraft_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/""#, STYLED)))).unwrap();
+    let el = doc4me_docx::read(&docx(&format!(r#"<w:p>{SEE}<w:hyperlink r:id="rId4" w:history="1">{STYLED}</w:hyperlink></w:p>"#))).unwrap();
+    let fld = doc4me_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/""#, STYLED)))).unwrap();
     assert_eq!(links(para(&el)), links(para(&fld)));
 }
 
@@ -68,19 +68,19 @@ fn simple_fields_bookmarks_and_switches() {
     let simple = format!(
         r#"<w:p>{SEE}<w:fldSimple w:instr=" HYPERLINK &quot;mailto:a@example.com&quot; \o &quot;Mail us&quot; ">{STYLED}</w:fldSimple></w:p>"#
     );
-    let d = wordcraft_docx::read(&docx(&simple)).unwrap();
+    let d = doc4me_docx::read(&docx(&simple)).unwrap();
     assert_eq!(links(para(&d))[4].as_deref(), Some("mailto:a@example.com"));
 
     let local = format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK \l "_Toc123""#, STYLED));
-    let d = wordcraft_docx::read(&docx(&local)).unwrap();
+    let d = doc4me_docx::read(&docx(&local)).unwrap();
     assert_eq!(links(para(&d))[4].as_deref(), Some("#_Toc123"));
 }
 
 /// The link is written back out and read again unchanged.
 #[test]
 fn a_hyperlink_field_round_trips_as_a_link() {
-    let d = wordcraft_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/a?b=1""#, STYLED)))).unwrap();
-    let again = wordcraft_docx::read(&wordcraft_docx::write(&d).unwrap()).unwrap();
+    let d = doc4me_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(r#"HYPERLINK "https://example.com/a?b=1""#, STYLED)))).unwrap();
+    let again = doc4me_docx::read(&doc4me_docx::write(&d).unwrap()).unwrap();
     assert_eq!(links(para(&again)), links(para(&d)));
 }
 
@@ -88,7 +88,7 @@ fn a_hyperlink_field_round_trips_as_a_link() {
 #[test]
 fn other_fields_stay_fields() {
     for (instr, result) in [("PAGE", r#"<w:r><w:t>3</w:t></w:r>"#), ("HYPERLINKS \"x\"", STYLED), ("HYPERLINK \"https://example.com/\"", "")] {
-        let d = wordcraft_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(instr, result)))).unwrap();
+        let d = doc4me_docx::read(&docx(&format!(r#"<w:p>{SEE}{}</w:p>"#, field(instr, result)))).unwrap();
         let p = para(&d);
         assert!(p.objects.iter().any(|o| matches!(o, InlineObject::Field { .. })), "{instr}: {p:?}");
         assert!(links(p).iter().all(Option::is_none), "{instr}");

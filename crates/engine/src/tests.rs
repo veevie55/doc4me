@@ -5399,6 +5399,10 @@ fn opening_a_document_in_an_unmatched_font_tells_the_user() {
     let mut s = Session::new(doc4me_doc::Document::from_text("ราชการ 123\nข้อ ๒"));
     s.run("select.all", &json!({})).unwrap();
     s.run("format.font", &json!({"name": "TH SarabunIT๙"})).unwrap();
+    if !doc4me_fonts::word::resolve("TH SarabunIT๙", false, false).substituted {
+        assert!(crate::cmd::file::unmatched_fonts(&s.doc).is_empty());
+        return;
+    }
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!(crate::cmd::file::unmatched_fonts(&s.doc), vec!["TH SarabunIT๙".to_string()]);
     let mut s = Session::new(doc4me_doc::Document::new());

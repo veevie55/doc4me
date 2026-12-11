@@ -1,4 +1,4 @@
-//! Line styles shown as lines, the same in every KrubOffice app (owner, 2026-11-19: "show the
+//! Line styles shown as lines, the same in every Doc4Me app (owner, 2026-11-19: "show the
 //! real line, it says more than words"). [`paint`] draws a style as a short line; [`combo`] is a
 //! drop-down whose box and rows show the lines; [`swatch`] is one selectable button with a line.
 //! The names stay: they are what assistive technology reads and the tooltips show. A choice with

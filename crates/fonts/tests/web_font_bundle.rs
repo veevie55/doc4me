@@ -1,13 +1,13 @@
 //! Check the external browser font bundle without access to installed system fonts.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use doc4me_fonts::{DocumentFont, FontDb};
 use std::path::PathBuf;
-use wordcraft_fonts::FontDb;
 
 #[test]
 fn web_document_fonts_use_the_exact_original_faces() {
-    let Some(dir) = std::env::var_os("KHIANKRUB_WEB_FONTS_DIR").map(PathBuf::from) else {
-        eprintln!("external font bundle not supplied; set KHIANKRUB_WEB_FONTS_DIR to validate it");
+    let Some(dir) = std::env::var_os("DOC4ME_WEB_FONTS_DIR").map(PathBuf::from) else {
+        eprintln!("external font bundle not supplied; set DOC4ME_WEB_FONTS_DIR to validate it");
         return;
     };
     let db = FontDb::with_font_dirs(vec![]);
@@ -20,7 +20,16 @@ fn web_document_fonts_use_the_exact_original_faces() {
             originals.push((family, style, bytes));
         }
     }
-    assert_eq!(db.add_document_fonts(originals.iter().map(|(_, _, bytes)| bytes.clone()).collect()), 8);
+    let document_fonts = originals
+        .iter()
+        .map(|(family, style, bytes)| DocumentFont {
+            family: (*family).to_owned(),
+            bold: style.contains("Bold"),
+            italic: style.contains("Italic"),
+            data: bytes.clone(),
+        })
+        .collect();
+    assert_eq!(db.add_document_fonts(document_fonts, true), 8);
     for (family, style, bytes) in originals {
         let face = db.face(family, style);
         assert!(face.named(family), "{family} {style} was substituted");

@@ -265,7 +265,6 @@ fn is_thai_document_font(f: &str) -> bool {
         "athiti",
         "maitree",
         "niramit",
-        "krub",
         "k2d",
         "kodchasan",
         "bai jamjuree",

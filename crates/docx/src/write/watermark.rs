@@ -2,7 +2,7 @@
 //! `shape`, `shapetype`, `path`, `textpath`, `fill`), which is how a WordprocessingML consumer
 //! draws text behind every page. The reader (`read::story::vml_watermark`) maps it back.
 
-use wordcraft_doc::{MarkPlace, OfficialMarks, SectionProps, Watermark, WatermarkPicture};
+use doc4me_doc::{MarkPlace, OfficialMarks, SectionProps, Watermark, WatermarkPicture};
 
 use crate::xml::esc;
 
@@ -123,7 +123,7 @@ fn text_ems(text: &str) -> f32 {
 }
 
 /// The VML shape id prefix of a secrecy or urgency stamp; the reader knows its own stamps by it.
-pub const OFFICIAL_MARK_ID: &str = "KrubOfficialMark";
+pub const OFFICIAL_MARK_ID: &str = "Doc4MeOfficialMark";
 
 /// The secrecy and urgency stamps for header part number `n`: each a VML text shape (bold red
 /// TH Sarabun New, 32 pt) placed as the renderers place it: the secrecy class centred in the top

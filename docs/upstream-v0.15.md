@@ -1,13 +1,13 @@
-# WordCraft main updates for KhianKrub (upstream round before the Windows port)
+# WordCraft main updates for Doc4Me (upstream round before the Windows port)
 
 Status: ported to the web app · 2026-11-05 · Task UP15
 
 Source: WordCraft `main` after v0.15.1 (local ref `refs/upstream-review/wordcraft-main`), chosen from the review in
 [`upstream-review-2026-11-04.md`](upstream-review-2026-11-04.md). Upstream is on egui 0.37 and has split many files
-(the layout crate, RTF, the table commands) into modules that KhianKrub doesn't have, so most changes were ported by
+(the layout crate, RTF, the table commands) into modules that Doc4Me doesn't have, so most changes were ported by
 hand. Each keeps its upstream regression test.
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
 | UP14 into the web app: printing with links, `PAGEREF` tables of contents, undefined style formatted as Normal, font size steps per run, Table Properties on a selection, and the rest of [`upstream-v0.14.md`](upstream-v0.14.md) | v0.13.2, v0.14.0 | Taken from the desktop branch; the web print path waits for fonts as before. |
 | Lists count as Word does when a deeper item comes first (10.1 → 11), level text and labels bounded | [5108](https://github.com/storytold/wordcraft/pull/5108) | Ported. |
@@ -20,7 +20,7 @@ hand. Each keeps its upstream regression test.
 | DOCX writes the default font size when the document leaves it unset | [4092](https://github.com/storytold/wordcraft/pull/4092) | Ported. |
 | A document with many relationships opened in minutes; now one pass | [3809](https://github.com/storytold/wordcraft/pull/3809) | Ported, with the unqualified-attribute test; the signature-line test needs work we don't have. |
 | RTF keeps Windows and Enhanced Metafile pictures (they were dropped), sized from their mapping mode | [4648](https://github.com/storytold/wordcraft/pull/4648) | Ported into our single `rtf.rs`. |
-| Copy and cut whole tables, rows and cells: Select Table → Cut removes the table, Copy of rows or cells puts a table of them on the clipboard, Cut of rows or cells clears their text | [1784](https://github.com/storytold/wordcraft/pull/1784) | Ported, without the Spike parts (KhianKrub has no Spike). |
+| Copy and cut whole tables, rows and cells: Select Table → Cut removes the table, Copy of rows or cells puts a table of them on the clipboard, Cut of rows or cells clears their text | [1784](https://github.com/storytold/wordcraft/pull/1784) | Ported, without the Spike parts (Doc4Me has no Spike). |
 | Justified line ending in Shift+Enter; regular-expression `$1` in Replace | | Already in the web app (UP12). |
 
 ## Not ported

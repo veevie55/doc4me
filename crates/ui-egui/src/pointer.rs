@@ -1,6 +1,6 @@
-//! KrubOffice mouse pointers: the arrow drawn as one of eight original pictures instead of the
+//! Doc4Me mouse pointers: the arrow drawn as one of eight original pictures instead of the
 //! system's. Only the plain arrow changes; every other pointer (text I-beam, hand, resize arrows)
-//! stays the system's. The same file is in KhianKrub, KhitKrub, PhutKrub and the KrubOffice Start
+//! stays the system's. The same file is in Doc4Me, GridCraft, DeckCraft and the Doc4Me Start
 //! Center, so all four offer the same choice.
 //!
 //! egui can't hand the system a picture for its pointer, so while the arrow would show, the
@@ -8,7 +8,7 @@
 //! Call [`paint`] once at the very end of each frame, after everything that may set the cursor.
 //!
 //! The pictures (`assets/pointers/*.png`, 96 × 96, three pixels per point) are original work made
-//! for KrubOffice; see ATTRIBUTION.md.
+//! for Doc4Me; see ATTRIBUTION.md.
 
 use egui::{Color32, Context, CursorIcon, Id, LayerId, Order, Pos2, Rect, TextureHandle, TextureOptions, Vec2, pos2, vec2};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -119,7 +119,7 @@ impl Pointer {
     /// the system pointer, or if the picture can't be decoded (then the system arrow shows).
     pub fn texture(self, ctx: &Context) -> Option<TextureHandle> {
         let png = self.png()?;
-        let id = Id::new(("krub_pointer", self.code()));
+        let id = Id::new(("doc4me_pointer", self.code()));
         if let Some(cached) = ctx.data(|d| d.get_temp::<Option<TextureHandle>>(id)) {
             return cached;
         }
@@ -127,7 +127,7 @@ impl Pointer {
             let rgba = img.to_rgba8();
             let size = [rgba.width() as usize, rgba.height() as usize];
             let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-            ctx.load_texture(format!("krub-pointer-{}", self.code()), image, TextureOptions::LINEAR)
+            ctx.load_texture(format!("doc4me-pointer-{}", self.code()), image, TextureOptions::LINEAR)
         });
         ctx.data_mut(|d| d.insert_temp(id, texture.clone()));
         texture
@@ -182,6 +182,6 @@ pub fn paint(ctx: &Context, pointer: Pointer) {
     let scale = if zoom.is_finite() && zoom > 0.0 { 1.0 / zoom } else { 1.0 };
     let min: Pos2 = pos - pointer.hotspot() * scale;
     let rect = Rect::from_min_size(min, Vec2::splat(SIZE * scale));
-    let painter = ctx.layer_painter(LayerId::new(Order::Debug, Id::new("krub_pointer_layer")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Debug, Id::new("doc4me_pointer_layer")));
     painter.image(texture.id(), rect, full_uv(), Color32::WHITE);
 }

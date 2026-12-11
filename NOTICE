@@ -46,12 +46,12 @@ list (author, source, license) is in ATTRIBUTION.md.
   Copyright (C) 2008-2011 Claudio Beccari; used under MIT License. The complete notice is in the
   file.
 - Russian spelling supplement (assets/spelling/ru-extra.txt) — original word list from WordCraft
-  contributors, adapted from KhianKrub's embedded WordCraft source (commit
+  contributors, adapted from an earlier contributor-maintained source snapshot (commit
   `b29cab071797266cf69596d91992826a2c042472`); MIT OR Apache-2.0.
 - Additional spelling, suggestions, syllable hyphenation and Vietnamese-name recognition in
   `crates/proof/src/{bg.rs,cs/,hr/,it/,pt/,ru/,tr/,vi.rs}` are adapted from
-  [KhianKrub's WordCraft source](https://github.com/chanonss/kruboffice-desktop/tree/main/sources/khiankrub)
-  (commit `b29cab071797266cf69596d91992826a2c042472`), licensed MIT OR Apache-2.0. Doc4Me keeps
+  an earlier contributor-maintained source snapshot (commit
+  `b29cab071797266cf69596d91992826a2c042472`), licensed MIT OR Apache-2.0. Doc4Me keeps
   its existing Thai proofing and English/Polish behavior.
 - All UI icons are drawn in code (crates/ui-egui/src/icons.rs) and are original work, MIT OR Apache-2.0.
 

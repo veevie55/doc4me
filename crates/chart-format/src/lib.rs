@@ -1,4 +1,4 @@
-//! How a chart's parts look, the same in every KrubOffice app (owner, 2026-11-19: "for chart
+//! How a chart's parts look, the same in every Doc4Me app (owner, 2026-11-19: "for chart
 //! formatting, we need more settings", after Word's Format Chart Area pane): each part (chart
 //! area, plot area, title, legend, the axes, the gridlines, each series) has a fill, a border,
 //! effects (shadow, glow, soft edges) and, where it shows text, a text fill, outline and size.
@@ -8,7 +8,7 @@
 //! markup is written here too ([`sp_pr`], [`tx_pr`], [`run_props`]) and read back from a small
 //! tree the app builds from its own XML reader ([`X`], [`read_sp_pr`], [`read_text`]).
 //!
-//! Shared source: keep this crate identical in all three KrubOffice repositories. No egui: the
+//! Shared source: keep this crate identical in all three Doc4Me repositories. No egui: the
 //! apps' document models use it.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -983,4 +983,158 @@ pub fn read_part_strict(el: &X) -> Format {
         f.text = read_text(&r);
     }
     f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tiny parser for the markup this crate writes.
+    fn parse(s: &str) -> X {
+        fn el(s: &str, i: &mut usize) -> Option<X> {
+            let b = s.as_bytes();
+            while *i < b.len() && b[*i] != b'<' {
+                *i += 1;
+            }
+            *i += 1;
+            let start = *i;
+            while *i < b.len() && !matches!(b[*i], b' ' | b'>' | b'/') {
+                *i += 1;
+            }
+            let full = s.get(start..*i)?;
+            let name = full.rsplit(':').next()?.to_string();
+            let mut x = X { name, ..X::default() };
+            loop {
+                while *i < b.len() && b[*i] == b' ' {
+                    *i += 1;
+                }
+                match b.get(*i)? {
+                    b'/' => {
+                        *i += 2;
+                        return Some(x);
+                    }
+                    b'>' => {
+                        *i += 1;
+                        break;
+                    }
+                    _ => {
+                        let eq = s.get(*i..)?.find('=')? + *i;
+                        let k = s.get(*i..eq)?.rsplit(':').next()?.to_string();
+                        let close = s.get(eq + 2..)?.find('"')? + eq + 2;
+                        x.attrs.push((k, s.get(eq + 2..close)?.to_string()));
+                        *i = close + 1;
+                    }
+                }
+            }
+            loop {
+                let rest = s.get(*i..)?;
+                let next = rest.find('<')?;
+                if rest.get(next + 1..next + 2) == Some("/") {
+                    *i += next + rest.get(next..)?.find('>')? + 1;
+                    return Some(x);
+                }
+                x.kids.push(el(s, i)?);
+            }
+        }
+        let mut i = 0;
+        el(s, &mut i).unwrap_or_default()
+    }
+
+    fn sample() -> Format {
+        Format {
+            fill: Fill::Solid { color: [0x12, 0x34, 0x56], transparency: 25.0 },
+            border: Border::Solid(Line { color: [1, 2, 3], width: 1.5, transparency: 10.0, compound: Compound::Double, dash: Dash::Dashed }),
+            shadow: Some(Shadow { color: [0, 0, 0], transparency: 60.0, blur: 4.0, angle: 45.0, distance: 3.0 }),
+            glow: Some(Glow { color: [0xF2, 0xB7, 0x3C], size: 5.0, transparency: 40.0 }),
+            soft_edge: 2.5,
+            text: Text {
+                fill: Fill::Solid { color: [9, 9, 9], transparency: 0.0 },
+                outline: Some(Outline { color: [1, 1, 1], width: 0.5 }),
+                size: Some(14.0),
+            },
+        }
+    }
+
+    #[test]
+    fn a_format_survives_its_markup() {
+        let f = sample();
+        let xml = format!("<c:legend>{}{}</c:legend>", sp_pr(&f), tx_pr(&f.text));
+        let back = read_part(&parse(&xml));
+        assert_eq!(back, f, "{xml}");
+        assert_eq!(sp_pr(&Format::default()), "");
+        assert_eq!(tx_pr(&Text::default()), "");
+        assert!(sp_pr(&Format { text: f.text, ..Format::default() }).is_empty(), "text alone writes no spPr");
+    }
+
+    #[test]
+    fn edits_build_a_format_and_reset_clears_it() {
+        let mut fs = Formats::default();
+        for e in [Edit::Fill(Kind::Solid), Edit::FillColor([1, 2, 3]), Edit::FillTransparency(30.0), Edit::Dash(Dash::Dotted), Edit::GlowSize(4.0)] {
+            fs.apply(Part::Series(2), &e);
+        }
+        assert_eq!(fs.series.len(), 3);
+        let s = fs.get(Part::Series(2));
+        assert_eq!(s.fill, Fill::Solid { color: [1, 2, 3], transparency: 30.0 });
+        assert_eq!(s.border.line().map(|l| l.dash), Some(Dash::Dotted), "a dash makes the border solid");
+        assert!(s.glow.is_some());
+        fs.apply(Part::Series(2), &Edit::GlowSize(0.0));
+        assert!(fs.get(Part::Series(2)).glow.is_none(), "size 0 removes the glow");
+        fs.apply(Part::Series(2), &Edit::Reset);
+        assert!(fs.series.is_empty() && fs.is_auto(), "automatic series are dropped: {fs:?}");
+        fs.apply(Part::Series(MAX_SERIES), &Edit::Fill(Kind::None));
+        assert!(fs.series.is_empty(), "past the cap nothing grows");
+        fs.apply(Part::Title, &Edit::FillTransparency(f32::NAN));
+        assert!(fs.is_auto(), "a transparency without a solid fill changes nothing");
+    }
+
+    #[test]
+    fn edits_go_through_their_command_form() {
+        let all = [
+            Edit::Fill(Kind::None),
+            Edit::FillColor([0xAB, 0xCD, 0xEF]),
+            Edit::BorderWidth(1.25),
+            Edit::Compound(Compound::ThinThick),
+            Edit::Dash(Dash::LongDash),
+            Edit::RoundedCorners(true),
+            Edit::ShadowAngle(90.0),
+            Edit::FontSize(None),
+            Edit::FontSize(Some(12.0)),
+            Edit::TextOutline(false),
+            Edit::Reset,
+        ];
+        for e in all {
+            let (k, v) = e.to_pair();
+            assert_eq!(Edit::from_pair(k, &v), Some(e), "{k}={v}");
+        }
+        assert_eq!(Edit::from_pair("fillColor", "zz"), None);
+        assert_eq!(Edit::from_pair("nope", "1"), None);
+        for p in [Part::ChartArea, Part::Gridlines, Part::Series(0), Part::Series(9)] {
+            assert_eq!(part_from_id(&part_id(p)), Some(p));
+        }
+        assert_eq!(part_from_id("series0"), None);
+        assert_eq!(part_from_id("series99999"), None);
+    }
+
+    #[test]
+    fn only_markup_that_is_fully_understood_is_read_strictly() {
+        let ours = parse(&format!("<c:plotArea>{}</c:plotArea>", sp_pr(&sample())));
+        assert_eq!(read_part_strict(&ours).fill, sample().fill);
+        let theme =
+            parse(r#"<c:plotArea><c:spPr><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>"#);
+        assert!(read_part_strict(&theme).is_auto(), "a theme colour stays with the app's own reading");
+        let grad = parse(r#"<c:plotArea><c:spPr><a:gradFill/></c:spPr></c:plotArea>"#);
+        assert!(read_part_strict(&grad).is_auto());
+        let bold = parse(r#"<c:legend><c:txPr><a:p><a:pPr><a:defRPr sz="900" b="1"/></a:pPr></a:p></c:txPr></c:legend>"#);
+        assert!(read_part_strict(&bold).text.is_auto(), "bold isn't kept here");
+    }
+
+    #[test]
+    fn hostile_markup_reads_as_automatic_or_clamped() {
+        let x = parse(
+            r#"<c:spPr><a:ln w="-5" cmpd="weird"><a:solidFill><a:srgbClr val="GGGGGG"/></a:solidFill></a:ln><a:effectLst><a:softEdge rad="99999999999"/></a:effectLst></c:spPr>"#,
+        );
+        let f = read_sp_pr(&x);
+        assert_eq!(f.border, Border::Auto, "an unreadable colour leaves the line automatic");
+        assert!(f.soft_edge <= 10_000.0);
+    }
 }

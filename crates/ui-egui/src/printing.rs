@@ -1,9 +1,193 @@
 //! Localized print-page wording around the shared, backend-independent controls.
-use craft_ui::printing::Labels;
-pub use craft_ui::printing::{Discover, Duplex, Feedback, Printer, Settings, State};
+use std::sync::mpsc::{Receiver, TryRecvError};
 
-/// Native submission adds WordCraft's PDF-page collation setting and spooler options to the shared spooler settings.
-pub type Submit = Box<dyn Fn(Vec<u8>, Settings, bool, Vec<(String, String)>) -> std::sync::mpsc::Receiver<Result<String, String>>>;
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Printer {
+    pub name: String,
+    pub default: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Duplex {
+    Off,
+    LongEdge,
+    ShortEdge,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Settings {
+    pub printer: String,
+    pub copies: u32,
+    pub duplex: Option<Duplex>,
+    pub grayscale: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self { printer: String::new(), copies: 1, duplex: None, grayscale: false }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Feedback {
+    FindingPrinters,
+    NoPrinters,
+    DiscoveryFailed,
+    Submitting,
+    Submitted(String),
+    Failed(String),
+    WorkerStopped,
+}
+
+pub type Discover = Box<dyn Fn() -> Receiver<Result<Vec<Printer>, String>>>;
+pub type Submit = Box<dyn Fn(Vec<u8>, Settings, bool, Vec<(String, String)>) -> Receiver<Result<String, String>>>;
+
+#[derive(Default)]
+pub struct State {
+    pub settings: Settings,
+    pub printers: Vec<Printer>,
+    pub message: Option<Feedback>,
+    discovery: Option<Receiver<Result<Vec<Printer>, String>>>,
+    submission: Option<Receiver<Result<String, String>>>,
+}
+
+impl State {
+    pub fn busy(&self) -> bool {
+        self.submission.is_some()
+    }
+
+    pub fn discovering(&self) -> bool {
+        self.discovery.is_some()
+    }
+
+    pub fn ready(&self) -> bool {
+        !self.busy() && !self.discovering() && self.printers.iter().any(|printer| printer.name == self.settings.printer)
+    }
+
+    pub fn refresh(&mut self, discover: &Discover) -> bool {
+        if self.busy() || self.discovering() {
+            return false;
+        }
+        self.discovery = Some(discover());
+        self.message = Some(Feedback::FindingPrinters);
+        true
+    }
+
+    pub fn begin(&mut self, receiver: Receiver<Result<String, String>>) -> Result<(), &'static str> {
+        if self.busy() {
+            return Err("a print job is already being submitted");
+        }
+        self.submission = Some(receiver);
+        self.message = Some(Feedback::Submitting);
+        Ok(())
+    }
+
+    pub fn poll(&mut self, ctx: &egui::Context) {
+        if let Some(result) = self.discovery.as_ref().map(Receiver::try_recv) {
+            match result {
+                Ok(Ok(printers)) => {
+                    self.discovery = None;
+                    self.printers = printers;
+                    if !self.printers.iter().any(|printer| printer.name == self.settings.printer) {
+                        self.settings.printer = self
+                            .printers
+                            .iter()
+                            .find(|printer| printer.default)
+                            .or_else(|| self.printers.first())
+                            .map(|printer| printer.name.clone())
+                            .unwrap_or_default();
+                    }
+                    self.message = if self.printers.is_empty() { Some(Feedback::NoPrinters) } else { None };
+                    ctx.request_repaint();
+                }
+                Ok(Err(_)) => {
+                    self.discovery = None;
+                    self.message = Some(Feedback::DiscoveryFailed);
+                    ctx.request_repaint();
+                }
+                Err(TryRecvError::Disconnected) => {
+                    self.discovery = None;
+                    self.message = Some(Feedback::DiscoveryFailed);
+                    ctx.request_repaint();
+                }
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if let Some(result) = self.submission.as_ref().map(Receiver::try_recv) {
+            match result {
+                Ok(Ok(receipt)) => {
+                    self.submission = None;
+                    self.message = Some(Feedback::Submitted(receipt));
+                    ctx.request_repaint();
+                }
+                Ok(Err(error)) => {
+                    self.submission = None;
+                    self.message = Some(Feedback::Failed(error));
+                    ctx.request_repaint();
+                }
+                Err(TryRecvError::Disconnected) => {
+                    self.submission = None;
+                    self.message = Some(Feedback::WorkerStopped);
+                    ctx.request_repaint();
+                }
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, discover: &Discover, labels: &Labels) {
+        self.poll(ui.ctx());
+        if self.printers.is_empty() && self.message.is_none() {
+            self.refresh(discover);
+        }
+        ui.add_enabled_ui(!self.busy(), |ui| {
+            ui.horizontal(|ui| {
+                ui.label(&labels.printer);
+                egui::ComboBox::from_id_salt("doc4me_print_printer")
+                    .selected_text(if self.settings.printer.is_empty() { &labels.select_printer } else { &self.settings.printer })
+                    .show_ui(ui, |ui| {
+                        for printer in &self.printers {
+                            ui.selectable_value(&mut self.settings.printer, printer.name.clone(), &printer.name);
+                        }
+                    });
+                if ui.add_enabled(!self.discovering(), egui::Button::new(&labels.refresh)).clicked() {
+                    self.refresh(discover);
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label(&labels.copies);
+                ui.add(egui::Slider::new(&mut self.settings.copies, 1..=999));
+            });
+            egui::ComboBox::from_id_salt("doc4me_print_duplex")
+                .selected_text(match self.settings.duplex {
+                    None => &labels.printer_default,
+                    Some(Duplex::Off) => &labels.one_sided,
+                    Some(Duplex::LongEdge) => &labels.long_edge,
+                    Some(Duplex::ShortEdge) => &labels.short_edge,
+                })
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.settings.duplex, None, &labels.printer_default);
+                    ui.selectable_value(&mut self.settings.duplex, Some(Duplex::Off), &labels.one_sided);
+                    ui.selectable_value(&mut self.settings.duplex, Some(Duplex::LongEdge), &labels.long_edge);
+                    ui.selectable_value(&mut self.settings.duplex, Some(Duplex::ShortEdge), &labels.short_edge);
+                });
+            ui.checkbox(&mut self.settings.grayscale, &labels.grayscale);
+        });
+    }
+}
+
+struct Labels {
+    printer: String,
+    select_printer: String,
+    refresh: String,
+    copies: String,
+    duplex: String,
+    printer_default: String,
+    one_sided: String,
+    long_edge: String,
+    short_edge: String,
+    grayscale: String,
+}
 
 /// Metadata for the app-owned commands. Inspecting it never discovers printers or submits.
 pub fn commands(app: &crate::WordApp) -> Vec<serde_json::Value> {
@@ -21,18 +205,19 @@ pub fn commands(app: &crate::WordApp) -> Vec<serde_json::Value> {
 
 pub fn show(state: &mut State, ui: &mut egui::Ui, discover: &Discover, translate: impl Fn(&str) -> String) {
     let labels = Labels {
-        printer: &translate("Printer"),
-        select_printer: &translate("Select a printer"),
-        refresh: &translate("Refresh printers"),
-        copies: &translate("Copies"),
-        duplex: &translate("Two-sided printing"),
-        printer_default: &translate("Printer default"),
-        one_sided: &translate("One-sided"),
-        long_edge: &translate("Two-sided: long edge"),
-        short_edge: &translate("Two-sided: short edge"),
-        grayscale: &translate("Grayscale"),
+        printer: translate("Printer"),
+        select_printer: translate("Select a printer"),
+        refresh: translate("Refresh printers"),
+        copies: translate("Copies"),
+        duplex: translate("Two-sided printing"),
+        printer_default: translate("Printer default"),
+        one_sided: translate("One-sided"),
+        long_edge: translate("Two-sided: long edge"),
+        short_edge: translate("Two-sided: short edge"),
+        grayscale: translate("Grayscale"),
     };
-    state.show(ui, egui::Id::new("wordcraft_print_settings"), discover, &labels);
+    ui.label(&labels.duplex);
+    state.show(ui, discover, &labels);
     if let Some(message) = &state.message {
         ui.label(feedback(message, translate));
     }
@@ -142,16 +327,13 @@ pub fn submit(app: &mut crate::WordApp, params: &serde_json::Value) -> Result<se
         log::warn!("updating fields before printing: {error}");
     }
     let colour = if app.ui.print_backgrounds { None } else { app.session.doc.settings.page_color.take() };
-    let picture = if app.ui.print_backgrounds { None } else { app.session.doc.settings.page_picture.take() };
-    let pdf = app.session.print_job_pdf(&pdf_params).map_err(|error| error.to_string());
+    let pdf =
+        if native { app.session.print_pdf_for_printer(&pdf_params) } else { app.session.print_pdf(&pdf_params) }.map_err(|error| error.to_string());
     if colour.is_some() {
         app.session.doc.settings.page_color = colour;
     }
-    if picture.is_some() {
-        app.session.doc.settings.page_picture = picture;
-    }
-    let result = pdf.and_then(|(bytes, plan)| {
-        if native && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > wordcraft_engine::print::MAX_PRINT_PAGES) {
+    let result: Result<usize, String> = pdf.and_then(|(bytes, plan)| {
+        if native && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > doc4me_engine::print::MAX_PRINT_PAGES) {
             return Err("the selected pages and copies exceed the print-job page limit".into());
         }
         let len = bytes.len();
@@ -172,7 +354,7 @@ pub fn submit(app: &mut crate::WordApp, params: &serde_json::Value) -> Result<se
             } else {
                 print_options.push(("orientation-requested".into(), "3".into()));
             }
-            app.printing.begin(submit(bytes, settings, collate, print_options)).map_err(|_| "A print job is already being submitted.".to_owned())?;
+            app.printing.begin(submit(bytes, settings, collate, print_options)).map_err(str::to_owned)?;
             app.print_feedback_seen = None;
         } else if let Some(print) = &app.services.print {
             print(&bytes)?;

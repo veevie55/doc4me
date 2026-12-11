@@ -10,9 +10,9 @@
 
 use std::time::Instant;
 
+use doc4me_engine::Session;
+use doc4me_ui_egui::{Services, WordApp};
 use serde_json::json;
-use wordcraft_engine::Session;
-use wordcraft_ui_egui::{Services, WordApp};
 
 static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -36,7 +36,7 @@ fn main() {
     let path = std::env::args().nth(1).expect("usage: perf_probe doc.docx [block]");
     let block: Option<usize> = std::env::args().nth(2).and_then(|b| b.parse().ok());
     let t_open = Instant::now();
-    let mut session = Session::new(wordcraft_doc::Document::new());
+    let mut session = Session::new(doc4me_doc::Document::new());
     session.run("file.open", &json!({"path": path})).expect("open");
     let open_ms = t_open.elapsed().as_secs_f64() * 1000.0;
     let app = WordApp::new(session, Services::default());
@@ -89,7 +89,7 @@ fn main() {
     };
     out["typing_long_para"] = typing(&mut h, json!({"story": "body", "path": [doc_block], "off": mid}));
     out["typing_para_len"] = json!(h.state().session.doc.body.get(doc_block).and_then(|b| b.as_para()).map(|p| p.len()).unwrap_or(0));
-    let table = h.state().session.doc.body.iter().position(|b| matches!(&**b, wordcraft_doc::Block::Table(_)));
+    let table = h.state().session.doc.body.iter().position(|b| matches!(&**b, doc4me_doc::Block::Table(_)));
     if let Some(t) = table {
         out["typing_table"] = typing(&mut h, json!({"story": "body", "path": [t, 0, 0, 0], "off": 0}));
     }

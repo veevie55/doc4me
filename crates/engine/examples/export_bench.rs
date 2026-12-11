@@ -9,9 +9,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use wordcraft_engine::doc::props::CharProps;
-use wordcraft_engine::doc::{Block, Document};
-use wordcraft_engine::{io, sample};
+use doc4me_engine::doc::props::CharProps;
+use doc4me_engine::doc::{Block, Document};
+use doc4me_engine::{io, sample};
 
 /// The sample document's body `copies` times, each paragraph ending in its copy number so no two
 /// copies share text (as the chapters of a real long document don't).

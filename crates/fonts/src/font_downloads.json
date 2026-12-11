@@ -1,5 +1,5 @@
 {
-  "about": "Fonts a Thai document may ask for, and where to get them. KhianKrub links to the publisher's own page; it never downloads, bundles or redistributes the fonts, and the user is responsible for the publisher's licence terms. 'family' also covers every name that continues it after a space. 'url' is the publisher's download page (https only). An entry with 'windows': true and no 'url' names a font that comes with Windows and is not offered on its own: the app says so instead of linking. Ported from WordCraft 8331f2e6 (#6826), with KhianKrub's Thai list; the pages were checked on 2026-11-20.",
+  "about": "Fonts a Thai document may ask for, and where to get them. Doc4Me links to the publisher's own page; it never downloads, bundles or redistributes the fonts, and the user is responsible for the publisher's licence terms. 'family' also covers every name that continues it after a space. 'url' is the publisher's download page (https only). An entry with 'windows': true and no 'url' names a font that comes with Windows and is not offered on its own: the app says so instead of linking. Ported from WordCraft 8331f2e6 (#6826), with Doc4Me's Thai list; the pages were checked on 2026-11-20.",
   "downloads": [
     {
       "family": "TH Sarabun New",
@@ -10,7 +10,6 @@
     { "family": "TH SarabunPSK", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/", "note": "SIPA's 13 national fonts, one page." },
     { "family": "TH Sarabun PSK", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },
     { "family": "TH Charmonman", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },
-    { "family": "TH Krub", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },
     { "family": "TH Srisakdi", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },
     { "family": "TH Niramit AS", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },
     { "family": "TH Charm of AU", "publisher": "SIPA", "url": "https://www.f0nt.com/release/13-free-fonts-from-sipa/" },

@@ -1,6 +1,6 @@
-# รายงานตรวจสอบช่องว่างฟีเจอร์ Khiankrub → Doc4Me
+# รายงานตรวจสอบช่องว่างฟีเจอร์ Doc4Me → Doc4Me
 
-อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · source `/workspace/kruboffice/sources/khiankrub` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · feature code `2a9b7be7284924cd0af84db66679660f09b656bb` (push 2026-11-29 11:32:04 ICT); Print UI polish `3c9c407051af2f3093e565143a20be5bc9a5aab9` (push 2026-11-29 15:41:42 ICT)
+อัปเดตเมื่อ **29 November 2026 15:42 น. (Asia/Bangkok)** · source `the legacy source snapshot` (`37b31f6c51019a82f668d83c89dc7773aae661b0`) · target `veevie55/doc4me` · feature code `2a9b7be7284924cd0af84db66679660f09b656bb` (push 2026-11-29 11:32:04 ICT); Print UI polish `3c9c407051af2f3093e565143a20be5bc9a5aab9` (push 2026-11-29 15:41:42 ICT)
 
 หมายเหตุ: แม่แบบบัญชีสามชนิดในรายการด้านล่างถูกถอดออกจากซอร์สและแกลเลอรีในวันที่ 29 พฤศจิกายน 2026 ตามคำสั่งเจ้าของโครงการ และไม่ควรนำกลับมาใช้ในรุ่นต่อไป
 
@@ -12,7 +12,7 @@
 
 ## รายการช่องว่างที่พบและผลการพอร์ต
 
-### ต้นฉบับ KrubOffice 0.9.0 / Khiankrub Web 0.22.0
+### ต้นฉบับ Doc4Me 0.9.0 / Doc4Me Web 0.22.0
 
 | ประเภท / หมวดหมู่ | ความสามารถที่ขาดก่อนรอบนี้ | หลักฐาน implementation ใน Doc4Me | สถานะ |
 |---|---|---|---|
@@ -26,11 +26,11 @@
 | หัวท้ายกระดาษ › เลขหน้า | เพิ่มเลขหน้าโดยไม่ลบข้อความเดิมใน header/footer | `insert.pageNumber` เพิ่มย่อหน้า/field และแทนที่เฉพาะย่อหน้าที่คำสั่งสร้างเอง; ตรวจ field ในตารางและกล่องข้อความ; ทดสอบ DOCX roundtrip | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 | UI › ตัวชี้เมาส์ | เมนูตัวชี้กว้างและเลื่อนดูรายการได้ | `pointer.rs` กำหนดความกว้างจากรายการและใช้ ScrollArea | เสร็จใน `2a9b7be` · 2026-11-29 11:27:47 ICT · push ยืนยัน 2026-11-29 11:32:04 ICT |
 
-ฟีเจอร์ที่ตรวจพบ implementation เทียบเท่าอยู่ก่อนรอบนี้: ฟอนต์ Sarabun สำหรับ UI บน Linux (`theme.rs`), การจัดชื่อและไอคอนบนแถบ Mac, การปฏิเสธลิงก์แฝงอักขระควบคุม (`doc/link.rs`) และการกรองส่วน DOCX ที่ปลอมเป็นข้อมูลภายใน (`docx/read/embed.rs`). หน้าพิมพ์ของ Doc4Me ใช้ print dialog ของระบบสำหรับการเลือกเครื่องพิมพ์/แนวกระดาษ ขณะที่ Khiankrub มีตัวเลือกในแอป; Doc4Me แสดง preview และพิมพ์ทุกหน้าได้ผ่านเส้นทางของ host.
+ฟีเจอร์ที่ตรวจพบ implementation เทียบเท่าอยู่ก่อนรอบนี้: ฟอนต์ Sarabun สำหรับ UI บน Linux (`theme.rs`), การจัดชื่อและไอคอนบนแถบ Mac, การปฏิเสธลิงก์แฝงอักขระควบคุม (`doc/link.rs`) และการกรองส่วน DOCX ที่ปลอมเป็นข้อมูลภายใน (`docx/read/embed.rs`). หน้าพิมพ์ของ Doc4Me ใช้ print dialog ของระบบสำหรับการเลือกเครื่องพิมพ์/แนวกระดาษ ขณะที่ Doc4Me มีตัวเลือกในแอป; Doc4Me แสดง preview และพิมพ์ทุกหน้าได้ผ่านเส้นทางของ host.
 
 ### ช่องว่าง command จากรอบก่อน
 
-| ประเภท | Source command ID | ความสามารถใน Khiankrub | การปรับให้เข้ากับ Doc4Me | สถานะ |
+| ประเภท | Source command ID | ความสามารถใน Doc4Me | การปรับให้เข้ากับ Doc4Me | สถานะ |
 |---|---|---|---|---|
 | แผนภูมิ | <code>chart.format</code> | จัดรูปแบบ chart area, plot area, title, legend, axes, gridlines และ series: fill, border, effects และ text | crate `doc4me-chart-format`, การอ่าน/เขียน DOCX และ Chart pane ของ Doc4Me | พอร์ตแล้ว; `fd75ccb` · push 2026-11-28 16:20 ICT |
 | ไฟล์และการแชร์ | <code>file.embedFonts</code> | ฝังฟอนต์ที่เอกสารใช้ใน DOCX; รองรับ subset และ system fonts | ค่าตั้งค่าเอกสาร, subset ของไฟล์ฟอนต์, ตัวเลือกใน File › Options › Save | พอร์ตแล้ว; `fd75ccb` · push 2026-11-28 16:20 ICT |
@@ -59,7 +59,7 @@
 
 ตรวจ source `ab6d86a` รอบก่อนและ source `37b31f6` รอบนี้เทียบ implementation จริงใน Doc4Me; สถานะ “ค้าง” หมายถึงยังไม่พบพฤติกรรมที่เทียบเท่าบน code commit ล่าสุด.
 
-| ประเภท | ความสามารถใน Khiankrub | สถานะใน Doc4Me | สถานะงาน |
+| ประเภท | ความสามารถใน Doc4Me | สถานะใน Doc4Me | สถานะงาน |
 |---|---|---|---|
 | Canvas และการเลือก | คลิกปุ่มกลางเพื่อเลื่อนเอกสารตามระยะ pointer, หยุดด้วย Escape/ปุ่มอื่น/ล้อเลื่อน (`ui-egui/autoscroll.rs`) | มี edge auto-scroll ระหว่างลากเลือกข้อความ และ middle-click scroll ที่เคารพการยกเลิก gesture | พอร์ตแล้ว; `bd5a2c7` · push 2026-11-28 20:26 ICT |
 | รูปภาพ | Crop mode บน canvas พร้อม handles, preview ส่วนที่ถูกตัด, ลากคืนพื้นที่ภาพ และจบเป็น undo step เดียว (`ui-egui/crop.rs`) | Crop overlay/handles พร้อม preview; `picture.crop` รับ crop และขนาดใหม่ใน undo step เดียว | พอร์ตแล้ว; `5eaaeec` · push 2026-11-28 20:31 ICT |
@@ -92,9 +92,9 @@
 | Commit | วันและเวลา commit (ICT) | งาน | push ไป `main` |
 |---|---|---|---|
 | `380a1b7` | 2026-11-28 12:05:51 | Add a session-only view mode | ยืนยันบน `origin/main` |
-| `efee91f` | 2026-11-28 12:30:36 | Port remaining Khiankrub navigation and list features | ยืนยันบน `origin/main` |
-| `ddc07f1` | 2026-11-28 13:12:14 | Port remaining Khiankrub list and page number features | ยืนยันบน `origin/main` |
-| `093da12` | 2026-11-28 13:30:56 | Port full style editor from Khiankrub | ยืนยันบน `origin/main` |
+| `efee91f` | 2026-11-28 12:30:36 | Port remaining Doc4Me navigation and list features | ยืนยันบน `origin/main` |
+| `ddc07f1` | 2026-11-28 13:12:14 | Port remaining Doc4Me list and page number features | ยืนยันบน `origin/main` |
+| `093da12` | 2026-11-28 13:30:56 | Port full style editor from Doc4Me | ยืนยันบน `origin/main` |
 | `c8e344e` | 2026-11-28 13:54:31 | Add Undo History to the Quick Access Toolbar | ยืนยันบน `origin/main` |
 | `d42436e` | 2026-11-28 13:58:17 | Add native Full Screen view command | ยืนยันบน `origin/main` |
 | `46962fe` | 2026-11-28 14:05:10 | Add document renaming | ยืนยันบน `origin/main` |
@@ -118,7 +118,7 @@
 | `d372c42` | 2026-11-28 22:07:04 ICT | เพิ่มแผง Formatting สำหรับ Text, Paragraph, Page และ Design | push 2026-11-28 22:07:23 ICT; `origin/main` ยืนยัน SHA `d372c4264aadda3126193210edbaabbfd033a553` |
 | `b5818c2` | 2026-11-28 22:25:47 ICT | เพิ่ม Table Pane และ Object Pane สำหรับการจัดรูปแบบตามบริบท | push 2026-11-28 22:25:53 ICT; `origin/main` ยืนยัน SHA `b5818c296f4f2bba815dfac5fa277ed76ca5dffb` |
 | `97f3a94` | 2026-11-28 22:49:14 ICT | พอร์ตลายไทยบนแถบ, custom pointer, line-style previews และ Report a problem | push 2026-11-28 22:49:26 ICT; `origin/main` ยืนยัน SHA `97f3a9473b7c2d22ab6aacacbe2f23ea8b0ec93a` |
-| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Khiankrub Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยันที่ `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
+| `2a9b7be` | 2026-11-29 11:27:47 ICT | พอร์ตฟีเจอร์ Doc4Me Web 0.22.0, แม่แบบวัด และแก้ recovery/shortcut | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยันที่ `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `a3bc931` | 2026-11-29 11:31:56 ICT | อัปเดตรายงาน, changelog และ release notes | push 2026-11-29 11:32:04 ICT; `origin/main` ยืนยัน SHA `a3bc93132f63f7bfa7d88f4603e8422f72a8181d` |
 | `3c9c407` | 2026-11-29 15:41:25 ICT | แก้ Print Markup ซ้ำในหน้าพิมพ์และเพิ่ม UI regression check | push 2026-11-29 15:41:42 ICT; `origin/main` ยืนยัน SHA `3c9c407051af2f3093e565143a20be5bc9a5aab9` |
 
@@ -127,7 +127,7 @@
 ## หมายเหตุเรื่องชื่อ API
 
 - `mailings.filterRecipients` และ `mailings.sortRecipients` มี compatibility command IDs โดย Doc4Me ยังคงตัวกรอง/เรียงข้อมูลแบบ native ผ่าน `mailings.query`.
-- `table.paintBorder` รองรับเป็น ID สำหรับสคริปต์ Khiankrub และใช้ implementation border painter ของ Doc4Me.
+- `table.paintBorder` รองรับเป็น ID สำหรับสคริปต์ Doc4Me และใช้ implementation border painter ของ Doc4Me.
 - ความสามารถที่มี ID แล้วแต่ยังขาด UI ตรวจรวมในตารางด้วย เช่น `chart.format`, `file.embedFonts`, `font.loadSystem`, เลขหน้า และ shape lock.
 
 ## การตรวจสอบ

@@ -1,8 +1,8 @@
-# WordCraft v0.12 updates for KhianKrub
+# WordCraft v0.12 updates for Doc4Me
 
 Status: implemented and validated locally · 2026-10-29 · Task UP12
 
-Source release: [WordCraft v0.12.0](https://github.com/storytold/wordcraft/releases/tag/v0.12.0), published 2026-10-28. These are selected backports to KhianKrub's existing Rust and egui 0.36 code; no application framework migration is required.
+Source release: [WordCraft v0.12.0](https://github.com/storytold/wordcraft/releases/tag/v0.12.0), published 2026-10-28. These are selected backports to Doc4Me's existing Rust and egui 0.36 code; no application framework migration is required.
 
 | Task | Change | Upstream sources |
 |---|---|---|
@@ -19,8 +19,8 @@ Source release: [WordCraft v0.12.0](https://github.com/storytold/wordcraft/relea
 
 ## Adaptation notes
 
-- KhianKrub already draws outlines unhinted. The newer upstream hinting interpreter and its breaker/cache machinery are not introduced; the WOFF2 contour-count crash fix applies independently.
-- KhianKrub's table layout does not allocate columns from `gridAfter`; the hostile `gridAfter` regression is retained without introducing newer upstream grid-gap functionality.
+- Doc4Me already draws outlines unhinted. The newer upstream hinting interpreter and its breaker/cache machinery are not introduced; the WOFF2 contour-count crash fix applies independently.
+- Doc4Me's table layout does not allocate columns from `gridAfter`; the hostile `gridAfter` regression is retained without introducing newer upstream grid-gap functionality.
 - Applying theme fonts and accents to a style set happens before overlaying it onto the document. This also preserves unrelated imported font choices and Thai default font, size and language.
 - Picture transparency budgets retain this fork's existing crop geometry.
 - Upstream's reported 24% PDF improvement was measured on Linux. Browser/Thai speedups are not assumed.
@@ -29,7 +29,7 @@ Source release: [WordCraft v0.12.0](https://github.com/storytold/wordcraft/relea
 
 - `cargo xtask ci`: all six gates pass (format, Clippy with warnings denied, workspace tests, asset attribution, dependency layers and all 16 supported WebAssembly crate checks). Native suites: **2,894 passed, 4 ignored**; the ignored tests are unchanged.
 - `cargo check --locked --target wasm32-unknown-unknown -p wordcraft-web`: passes for the actual browser app.
-- The external browser Sarabun bundle passes `web_document_fonts_use_the_exact_original_faces` with `KHIANKRUB_WEB_FONTS_DIR=target/khiankrub-web/fonts` (both families and all eight original faces).
+- The external browser Sarabun bundle passes `web_document_fonts_use_the_exact_original_faces` with `Doc4Me_WEB_FONTS_DIR=target/Doc4Me-web/fonts` (both families and all eight original faces).
 - Added regressions cover reverse Thai paragraph selections and undo, Thai style defaults/imported font preservation through DOCX save/reopen and undo, hostile fonts/XML/layout, manual-break justification in Thai and English, NBSP and bookmark layout, Standard encryption and regex replacement groups.
 - `kept_heading_cache_preserves_mixed_thai_english_pdf_bytes` confirms identical PDF bytes with cached and uncached heading lookahead. Shaping equivalence and the 64-plan bound are also tested.
 - English and Thai context-menu tests activate Crop through the actual menu. Offscreen window previews were inspected: the Thai menu shows **ครอบตัด** with the existing original crop icon, and clicking it displays crop handles.

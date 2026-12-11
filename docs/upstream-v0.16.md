@@ -1,15 +1,15 @@
-# WordCraft main updates for KhianKrub (UP16)
+# WordCraft main updates for Doc4Me (UP16)
 
-Status: batches 1–5 ported to the web app (and so to KrubOffice) · 2026-11-06 · Task UP16
+Status: batches 1–5 ported to the web app (and so to Doc4Me) · 2026-11-06 · Task UP16
 
 Source: WordCraft `main` from `08afab50` (after v0.15.1, the UP15 base) to `beca3f34` (local ref
 `refs/upstream-review/wordcraft-main-1106`), 87 changes. Each was first tried as a cherry-pick in a throwaway worktree:
 7 applied cleanly, the rest conflict, mostly because upstream has split files (`props/`, `keys/`, the layout `para/`
-modules, `tests/it/`) that KhianKrub keeps whole. Those are ported by hand, each with its upstream regression test.
+modules, `tests/it/`) that Doc4Me keeps whole. Those are ported by hand, each with its upstream regression test.
 
 ## Batch 1 (this round)
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
 | `.doc` import: paragraph and cell marks capped; table context only for table marks | [5476](https://github.com/storytold/wordcraft/pull/5486) | Cherry-picked. |
 | `.doc` import: a field's cached result keeps its formatting per run | [5477](https://github.com/storytold/wordcraft/pull/5489) | Cherry-picked. |
@@ -21,11 +21,11 @@ modules, `tests/it/`) that KhianKrub keeps whole. Those are ported by hand, each
 
 ## Batch 2: fonts that aren't installed are flagged ([4770](https://github.com/storytold/wordcraft/pull/4770))
 
-| Part | KhianKrub result |
+| Part | Doc4Me result |
 |---|---|
 | Layout records the fonts the shown text asks for that aren't installed, with the faces drawn instead (`ParaLayout::substituted`, `DocLayout::substituted_fonts`) | Ported into our single `layout/src/para.rs`; `substituted.rs` taken as is. Upstream's hidden-list-item test is left out: our layout has no #3982 collapse. |
 | `font.missing`, `format.state.fontShownAs`, upstream's engine tests | Patches applied cleanly (`engine/src/cmd/font.rs`, `format.rs`; tests into `tests_fonts.rs`). |
-| Metric twins: a missing font is drawn in an installed twin first, and a twin isn't flagged | Ported. **KhianKrub adds TH SarabunPSK / TH Sarabun New**: measured on this Mac, the same advance widths for Thai and Latin letters, marks, digits and punctuation in Regular and Bold; the Windows line height differs by 0.7% (1310 against 1301 thousandths). The UPC families weren't paired: no files to measure. New Thai test. |
+| Metric twins: a missing font is drawn in an installed twin first, and a twin isn't flagged | Ported. **Doc4Me adds TH SarabunPSK / TH Sarabun New**: measured on this Mac, the same advance widths for Thai and Latin letters, marks, digits and punctuation in Regular and Bold; the Windows line height differs by 0.7% (1310 against 1301 thousandths). The UPC families weren't paired: no files to measure. New Thai test. |
 | Font box warning mark and note (Home, mini toolbar, Font dialog's two boxes) | Fitted to our older combo widget: `widgets::font_combo_warned`, `missing_font_tip`, and the mark drawn in code (`paint_font_warning`). The note is the field's accessible label. |
 | Status bar "N fonts not installed", the list (20 at most) and Add Font… | Ported, single window (no per-window memo). Counts worded with `tl!` templates (Thai has no plural forms). |
 | Thai | Nine strings in `i18n/th.tsv`. |
@@ -36,9 +36,9 @@ Thai hover note. `cargo xtask ci` all 6 pass; the status-bar click test steps pa
 
 ## Batch 3: Windows desktop
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
-| Copy and Cut put RTF beside the text and HTML; paste reads another program's RTF | [2630](https://github.com/storytold/wordcraft/pull/2630) | Ported for Windows ("Rich Text Format") and macOS (`public.rtf`), writing and reading; Windows already read it. Linux writing and X11 reading left out (KrubOffice ships for Windows and Mac). `Services::set_clipboard_rich` replaces `set_clipboard_html`. Upstream's engine tests plus one for Thai text through RTF. **The Windows code isn't compiled here** (no Windows target on this Mac): it matches upstream's on the same `clipboard-win` 5.4; the release workflow's Windows build is its first compile. Not tried against a real clipboard (it would replace the owner's). |
+| Copy and Cut put RTF beside the text and HTML; paste reads another program's RTF | [2630](https://github.com/storytold/wordcraft/pull/2630) | Ported for Windows ("Rich Text Format") and macOS (`public.rtf`), writing and reading; Windows already read it. Linux writing and X11 reading left out (Doc4Me ships for Windows and Mac). `Services::set_clipboard_rich` replaces `set_clipboard_html`. Upstream's engine tests plus one for Thai text through RTF. **The Windows code isn't compiled here** (no Windows target on this Mac): it matches upstream's on the same `clipboard-win` 5.4; the release workflow's Windows build is its first compile. Not tried against a real clipboard (it would replace the owner's). |
 | Alt codes type their character in Find and other text boxes | [4403](https://github.com/storytold/wordcraft/pull/5405) | Ported into our single `keys.rs`. Upstream's test returns early on macOS; run here once on the Linux path (macOS check lifted for that run only) and passed. |
 | The printer list doesn't wait on drivers; a job stuck on its driver can be cancelled | [5710](https://github.com/storytold/wordcraft/pull/5732) | **Not ported.** It moves craft-print to a newer craft-libs commit (from a different base than our pin) and adds a 592-line isolated print module; it only matters on Windows with a slow network printer. Needs a Windows machine to build and a printer to test: its own round. |
 
@@ -47,7 +47,7 @@ Thai hover note. `cargo xtask ci` all 6 pass; the status-bar click test steps pa
 Upstream's patches applied after mapping its split paths onto ours (`props/para_props.rs` → `props.rs`,
 `tests/it/` → `tests/`, `read/story/*` → `read/story.rs`…), conflicts resolved by hand.
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
 | A text frame's anchor lock kept | [5382](https://github.com/storytold/wordcraft/pull/5382) | Ported; docx gains `serde_json` as a dev-dependency for its test. |
 | A paragraph's adjust-right-indent kept, through styles | [5384](https://github.com/storytold/wordcraft/pull/5384) | Ported; added to our single overlay list. Upstream's `run_props` test as `adjust_right_indent.rs`. |
@@ -58,9 +58,9 @@ Upstream's patches applied after mapping its split paths onto ours (`props/para_
 
 ## Batch 5: layout
 
-| Change | Upstream | KhianKrub result |
+| Change | Upstream | Doc4Me result |
 |---|---|---|
-| Justified lines keep the width of the spaces before their first character | [4307](https://github.com/storytold/wordcraft/pull/4307) | Ported into our inline justification, Thai Distribution included. KhianKrub also keeps leading spaces out of the room a Word 2013+ line may shrink. Upstream's test runs in Word 2010 mode: our space-shrinking model predates upstream's `88d936c3` ("shrink their spaces by Word's measured limits", 2026-10-20, never ported), so a justified line there breaks later than upstream's; a check that shrinking leaves leading spaces alone is added. |
+| Justified lines keep the width of the spaces before their first character | [4307](https://github.com/storytold/wordcraft/pull/4307) | Ported into our inline justification, Thai Distribution included. Doc4Me also keeps leading spaces out of the room a Word 2013+ line may shrink. Upstream's test runs in Word 2010 mode: our space-shrinking model predates upstream's `88d936c3` ("shrink their spaces by Word's measured limits", 2026-10-20, never ported), so a justified line there breaks later than upstream's; a check that shrinking leaves leading spaces alone is added. |
 | Ordinary tabs follow paragraph alignment | [3915](https://github.com/storytold/wordcraft/pull/3915) | Ported; we have no positional tabs, so that exception is left out. |
 | The empty line after a trailing line break: its caret follows the alignment | [4293](https://github.com/storytold/wordcraft/pull/4293) | Ported. |
 | Times and Courier take Times New Roman's and Courier New's line spacing (Mac) | [3241](https://github.com/storytold/wordcraft/pull/3241) | Ported. |
