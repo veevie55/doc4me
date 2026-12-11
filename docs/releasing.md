@@ -162,21 +162,22 @@ still signs the other selected platform when its credentials are configured.
 When the chosen builds, requested signing jobs and requested Pages deployment succeed, the `publish`
 job (the only job with `contents: write`) checks that each release artifact's `SOURCE_COMMIT.txt`
 and `VERSION.txt` match, refuses two builds producing the same
-file name, adds `SHA256SUMS.txt` and `SOURCE_COMMIT.txt`, writes cumulative notes with
-[`tools/release_notes.py`](../tools/release_notes.py) from that commit's `CHANGELOG.md` (its
-`## [<commit>]` section, or else its `[Unreleased]` entries headed `[<version> · <commit>]`, then every
-earlier release), and creates the tag on the resolved commit together with the Release. A failed build or
-signing job blocks the GitHub Release and its tag. Notes that exceed GitHub's 125,000-byte limit keep each
-release's headings and top-level entries, cut to 160, 120, 100, 80 or 60 characters as needed, with a
-link to the full section.
+file name, adds `SHA256SUMS.txt` and `SOURCE_COMMIT.txt`, writes notes with
+[`tools/release_notes.py`](../tools/release_notes.py) from that commit's `docs/RELEASE_NOTES.md`,
+and creates the tag on the resolved commit together with the Release. The Release contains only
+the current release's notes; earlier versions are not copied into it. Before starting a release,
+verify that `[Unreleased]` describes the changes in the selected source commit and remove any stale
+entries. The workflow fails rather than publishing an empty notes section. A failed build or signing
+job blocks the GitHub Release and its tag. Notes that exceed GitHub's 125,000-byte limit are shortened
+with a link to the full section.
 
 Before running it:
 
 1. Run `cargo xtask ci`, the normally ignored interface audit
    (`cargo test -p doc4me-ui-egui i18n -- --include-ignored`), and `cargo audit`; push the source.
-2. Optionally move the `[Unreleased]` entries in `CHANGELOG.md` under a heading
-   `## [<commit>] - YYYY-MM-DD` (CLAUDE.md); otherwise the workflow uses them as they are.
-   Headings of earlier releases keep their version numbers (history is not edited).
+2. Update `[Unreleased]` in `docs/RELEASE_NOTES.md` with concise, verified changes from the code
+   being released. Describe user-visible behavior and fixes, not intentions or unmerged work.
+   The workflow uses those entries for this release only; keep historical sections unchanged.
 
 To publish by hand instead, run the platform workflows with the same **ref**, **version**, **file-name** and **about**, then
 publish their Artifacts with notes from `tools/release_notes.py`.
