@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 
-"""Write cumulative GitHub release notes from the released CHANGELOG sections.
+"""Write GitHub release notes from the section for the released code.
 
 Doc4Me names releases by the commit they were built from: a release's section is headed
 `## [<commit>] - YYYY-MM-DD` (short commit). Sections released before that change keep their
-version headings (`## [1.1.4] - ...`); they are earlier releases all the same. The notes are the
-chosen release's section followed by every earlier released section, newest first, in the order
-CHANGELOG.md lists them (`[Unreleased]` is never included).
+version headings (`## [1.1.4] - ...`). The notes contain only the section for this release;
+previous releases are not repeated.
 
 A Release made by the Release workflow (`.github/workflows/release.yml`) from a commit whose
-CHANGELOG has no section for it yet uses `--unreleased-as "<title>"`: the `[Unreleased]` entries
-then stand as that release's section, headed `## [<title>] - <date>`, followed by every released
-section as above.
+CHANGELOG has no section for it yet uses `--unreleased-as "<title>"`: non-empty `[Unreleased]`
+entries stand as that release's section, headed `## [<title>] - <date>`. An empty section stops
+the release so stale or missing notes cannot be published.
 
 Usage: release_notes.py <commit> <output> --repo owner/name --commit <full sha>
                         [--unreleased-as "<title>" [--date YYYY-MM-DD]]
@@ -67,7 +66,7 @@ def compact(heading: str, body: str, detail_url: str, width: int = 160) -> str:
     when notes need shortening."""
     lines = body.splitlines()
     header = next((line for line in lines if line.startswith("## ")), f"## [{heading}]")
-    kept = [f"{header} · [รายละเอียดทั้งหมดใน CHANGELOG]({detail_url})", ""]
+    kept = [f"{header} · [Full release notes]({detail_url})", ""]
     for line in lines[1:]:
         if line.startswith("### ") or (line.startswith("- ") and not line.startswith("-  ")):
             kept.append(line[:width])
@@ -101,7 +100,7 @@ def main() -> None:
     synthetic = None  # the --unreleased-as title, whose entries sit under [Unreleased] in the file
     start = next((i for i, (heading, _) in enumerate(found) if matches(heading, release)), None)
     if start is not None:
-        found = found[start:]
+        found = [found[start]]
     elif args.unreleased_as is not None:
         title = args.unreleased_as.strip()
         if not TITLE.fullmatch(title):
@@ -109,8 +108,10 @@ def main() -> None:
         date = args.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             parser.error("--date must be YYYY-MM-DD")
-        body = unreleased(text) or f"Built from commit `{args.commit.lower()}`."
-        found = [(title, f"## [{title}] - {date}\n\n{body}"), *found]
+        body = unreleased(text)
+        if not body:
+            parser.error("the [Unreleased] section is empty; add verified notes for this release")
+        found = [(title, f"## [{title}] - {date}\n\n{body}")]
         synthetic = title
     else:
         parser.error(f"CHANGELOG.md has no section headed [{release}]")
@@ -122,7 +123,13 @@ def main() -> None:
         # Summaries cut shorter and shorter until every release still fits with its link.
         for width in WIDTHS:
             result = "\n\n---\n\n".join(
-                compact(heading, body, f"{args.server}/{args.repo}/blob/{args.commit}/CHANGELOG.md#{'unreleased' if heading == synthetic else anchor(body)}", width)
+                compact(
+                    heading,
+                    body,
+                    f"{args.server}/{args.repo}/blob/{args.commit}/docs/RELEASE_NOTES.md#"
+                    f"{'unreleased' if heading == synthetic else anchor(body)}",
+                    width,
+                )
                 for heading, body in found
             )
             if len(result.encode("utf-8")) <= LIMIT:
