@@ -1,6 +1,6 @@
 # Building and releasing Doc4Me
 
-> **Last reviewed** 2026-11-25 · **Last updated** 2026-11-25 · The manual Release workflow reports signing results and can publish ordinary builds for platforms whose signing credentials are missing.
+> **Last reviewed** 2026-12-11 · **Last updated** 2026-12-11 · Release checks require version-specific highlights in README.md.
 
 ## Build a chosen commit
 
@@ -177,10 +177,14 @@ Before running it:
    (`cargo test -p doc4me-ui-egui i18n -- --include-ignored`), and `cargo audit`; push the source.
 2. Update `[Unreleased]` in `docs/RELEASE_NOTES.md` with concise, verified changes from the code
    being released. Describe user-visible behavior and fixes, not intentions or unmerged work.
-   The workflow uses those entries for this release only; keep historical sections unchanged.
+   Add a matching `## ไฮไลต์ v<version>` section with concise highlights to `README.md`, based on
+   that same source commit. The Release workflow checks that the section exists and contains at
+   least one bullet before publishing; keep existing version sections and historical release notes
+   unchanged. The workflow uses the release notes entries for this release only.
 
 To publish by hand instead, run the platform workflows with the same **ref**, **version**, **file-name** and **about**, then
-publish their Artifacts with notes from `tools/release_notes.py`.
+publish their Artifacts with notes from `tools/release_notes.py`, passing `--version <version>`
+and `--readme README.md` so the highlights check also applies.
 
 `cargo xtask version` remains for the numeric installer fields of builds without a version; change it
 only when installers must see a higher number.

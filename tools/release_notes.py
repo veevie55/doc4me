@@ -73,6 +73,18 @@ def compact(heading: str, body: str, detail_url: str, width: int = 160) -> str:
     return "\n".join(kept).rstrip()
 
 
+def has_readme_highlights(readme: str, version: str) -> bool:
+    heading = f"## ไฮไลต์ v{version}"
+    headings = list(re.finditer(r"^## .+$", readme, re.MULTILINE))
+    sections = []
+    for index, match in enumerate(headings):
+        if match.group(0) != heading:
+            continue
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(readme)
+        sections.append(readme[match.end() : end])
+    return len(sections) == 1 and bool(re.search(r"^- .+", sections[0], re.MULTILINE))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("release", help="the release's commit (short or full), as in its CHANGELOG heading")
@@ -81,6 +93,8 @@ def main() -> None:
     parser.add_argument("--server", default="https://github.com")
     parser.add_argument("--commit", required=True, help="full commit SHA the CHANGELOG links point at")
     parser.add_argument("--changelog", type=Path, default=Path("CHANGELOG.md"))
+    parser.add_argument("--version", help="released version; requires a matching README highlights section")
+    parser.add_argument("--readme", type=Path, default=Path("README.md"))
     parser.add_argument("--unreleased-as", help="title for the [Unreleased] entries when no section names this commit")
     parser.add_argument("--date", help="date for --unreleased-as (YYYY-MM-DD, default today in UTC)")
     args = parser.parse_args()
@@ -90,6 +104,13 @@ def main() -> None:
         parser.error("release must be a commit SHA (7 to 40 hex digits)")
     if not COMMIT.fullmatch(args.commit.lower()):
         parser.error("--commit must be a commit SHA")
+    if args.version is not None:
+        try:
+            readme = args.readme.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            parser.error(f"README not found: {args.readme}")
+        if not has_readme_highlights(readme, args.version):
+            parser.error(f"README must contain one non-empty '## ไฮไลต์ v{args.version}' section")
     try:
         text = args.changelog.read_text(encoding="utf-8")
     except FileNotFoundError:

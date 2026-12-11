@@ -356,7 +356,8 @@ jobs:
           python3 workflow/tools/test_release_notes.py
           python3 workflow/tools/release_notes.py "$SHA" "$RUNNER_TEMP/notes.md" \
             --repo "$GITHUB_REPOSITORY" --server "$GITHUB_SERVER_URL" --commit "$SHA" \
-            --changelog source/docs/RELEASE_NOTES.md --unreleased-as "$VERSION · ${SHA:0:8}"
+            --changelog source/docs/RELEASE_NOTES.md --unreleased-as "$VERSION · ${SHA:0:8}" \
+            --version "$VERSION" --readme source/README.md
           printf '\n\nSummary based on source commit [`%s`](%s/%s/commit/%s).\n' \
             "$SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SHA" >> "$RUNNER_TEMP/notes.md"
           printf "\n\n---\n\nBuilt from commit \`%s\`. \`SHA256SUMS.txt\` lists the SHA-256 of every file.\n" "$SHA" >> "$RUNNER_TEMP/notes.md"
