@@ -1,6 +1,6 @@
 # Building and releasing Doc4Me
 
-> **Last reviewed** 2026-12-11 · **Last updated** 2026-12-11 · Release checks require version-specific highlights in README.md.
+> **Last reviewed** 2026-12-11 · **Last updated** 2026-12-11 · Release descriptions must be verified against the selected source code.
 
 ## Build a chosen commit
 
@@ -165,26 +165,30 @@ and `VERSION.txt` match, refuses two builds producing the same
 file name, adds `SHA256SUMS.txt` and `SOURCE_COMMIT.txt`, writes notes with
 [`tools/release_notes.py`](../tools/release_notes.py) from that commit's `docs/RELEASE_NOTES.md`,
 and creates the tag on the resolved commit together with the Release. The Release contains only
-the current release's notes; earlier versions are not copied into it. Before starting a release,
-verify that `[Unreleased]` describes the changes in the selected source commit and remove any stale
-entries. The workflow fails rather than publishing an empty notes section. A failed build or signing
-job blocks the GitHub Release and its tag. Notes that exceed GitHub's 125,000-byte limit are shortened
-with a link to the full section.
+the current release's notes; earlier versions are not copied into it. For every release, inspect the
+code at the exact source commit selected for the build and compare it with the previous release.
+Write and verify the release description from those code changes; do not rely only on existing notes,
+PR titles, or issue descriptions. Ensure `[Unreleased]` describes the user-visible changes actually
+present in that source commit, and remove stale or unsupported entries. The workflow fails rather
+than publishing an empty notes section. A failed build or signing job blocks the GitHub Release and
+its tag. Notes that exceed GitHub's 125,000-byte limit are shortened with a link to the full section.
 
 Before running it:
 
 1. Run `cargo xtask ci`, the normally ignored interface audit
    (`cargo test -p doc4me-ui-egui i18n -- --include-ignored`), and `cargo audit`; push the source.
-2. Update `[Unreleased]` in `docs/RELEASE_NOTES.md` with concise, verified changes from the code
-   being released. Describe user-visible behavior and fixes, not intentions or unmerged work.
-   Add a matching `## ไฮไลต์ v<version>` section with concise highlights to `README.md`, based on
-   that same source commit. The Release workflow checks that the section exists and contains at
-   least one bullet before publishing; keep existing version sections and historical release notes
-   unchanged. The workflow uses the release notes entries for this release only.
+2. Resolve and inspect the exact source commit that will be built. Review its implementation and
+   tests against the previous release, then write `[Unreleased]` in `docs/RELEASE_NOTES.md` from
+   verified, user-visible changes and fixes in that code; exclude intentions, unmerged work, and
+   unsupported claims. Add a matching `## ไฮไลต์ v<version>` section to `README.md` based on the
+   same review and source commit. The Release workflow checks that the README section exists and
+   contains at least one bullet before publishing; keep existing version sections and historical
+   release notes unchanged. The workflow uses the release notes entries for this release only.
 
-To publish by hand instead, run the platform workflows with the same **ref**, **version**, **file-name** and **about**, then
-publish their Artifacts with notes from `tools/release_notes.py`, passing `--version <version>`
-and `--readme README.md` so the highlights check also applies.
+For a manual release, follow the same source-code review and description checks. Run the platform
+workflows with the same **ref**, **version**, **file-name** and **about**, then publish their
+Artifacts with notes from `tools/release_notes.py`, passing `--version <version>` and
+`--readme README.md` so the highlights check also applies.
 
 `cargo xtask version` remains for the numeric installer fields of builds without a version; change it
 only when installers must see a higher number.
@@ -257,6 +261,7 @@ remain the owner's chosen upstream URLs.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-11 | minor | Require release descriptions and README highlights to be verified against the exact source code being released. |
 | 2026-11-25 | minor | Documented publication with missing signing credentials and reporting for each platform. |
 | 2026-11-25 | minor | Documented the manual Release signing option, environment setup and signature verification. |
 | 2026-11-25 | minor | Added x86 and GitHub Pages to the Release options. Documented Windows/macOS signing inputs and a protected, artifact-only signing design; build jobs do not receive signing secrets while source code from the selected ref runs. |
