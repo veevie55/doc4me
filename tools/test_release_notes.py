@@ -13,12 +13,16 @@ COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
 class ReleaseNotesTests(unittest.TestCase):
-    def run_generator(self, changelog: str) -> tuple[subprocess.CompletedProcess[str], str]:
+    def run_generator(
+        self, changelog: str, readme: str = "## ไฮไลต์ v1.2.4\n\n- Verified highlight.\n"
+    ) -> tuple[subprocess.CompletedProcess[str], str]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "notes.md"
+            readme_source = root / "README.md"
             output = root / "release.md"
             source.write_text(changelog, encoding="utf-8")
+            readme_source.write_text(readme, encoding="utf-8")
             result = subprocess.run(
                 [
                     sys.executable,
@@ -29,6 +33,10 @@ class ReleaseNotesTests(unittest.TestCase):
                     "owner/repo",
                     "--commit",
                     COMMIT,
+                    "--version",
+                    "1.2.4",
+                    "--readme",
+                    str(readme_source),
                     "--changelog",
                     str(source),
                     "--unreleased-as",
@@ -69,6 +77,21 @@ class ReleaseNotesTests(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("the [Unreleased] section is empty", result.stderr)
+        self.assertEqual(output, "")
+
+    def test_missing_readme_highlights_blocks_release_notes(self) -> None:
+        result, output = self.run_generator("## [Unreleased]\n\n- Change this release.\n", "")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("README must contain one non-empty '## ไฮไลต์ v1.2.4' section", result.stderr)
+        self.assertEqual(output, "")
+
+    def test_duplicate_readme_highlights_block_release_notes(self) -> None:
+        readme = "## ไฮไลต์ v1.2.4\n\n- First.\n\n## ไฮไลต์ v1.2.4\n\n- Duplicate.\n"
+        result, output = self.run_generator("## [Unreleased]\n\n- Change this release.\n", readme)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("README must contain one non-empty '## ไฮไลต์ v1.2.4' section", result.stderr)
         self.assertEqual(output, "")
 
     def test_long_release_links_to_the_release_notes_file(self) -> None:
