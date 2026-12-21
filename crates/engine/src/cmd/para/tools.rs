@@ -35,17 +35,11 @@ fn scope_all(s: &mut Session, v: &Value) -> Result<(), CmdError> {
 /// on whole paragraphs, so checking each full paragraph also covers controls outside the exact
 /// selection offsets in a selected paragraph.
 fn check_target_edits(s: &mut Session, story: StoryRef, paths: &[Path]) -> Result<(), CmdError> {
-    let ranges: Vec<(Pos, Pos)> = paths
-        .iter()
-        .filter_map(|path| {
-            let len = s.doc.para(story, path)?.len();
-            Some((Pos { story, path: path.clone(), off: 0 }, Pos { story, path: path.clone(), off: len }))
-        })
-        .collect();
-    for (a, b) in ranges {
-        crate::cmd::controls::check_edit(s, &a, &b)?;
-    }
-    Ok(())
+    let (Some(first), Some(last)) = (paths.first(), paths.last()) else { return Ok(()) };
+    let len = s.doc.para(story, last).map(|p| p.len()).unwrap_or(0);
+    let a = Pos { story, path: first.clone(), off: 0 };
+    let b = Pos { story, path: last.clone(), off: len };
+    crate::cmd::controls::check_edit(s, &a, &b)
 }
 
 /// The paragraphs a command runs over, in document order, and the story they are in.
@@ -329,4 +323,81 @@ pub(super) fn remove_line_breaks(s: &mut Session, v: &Value) -> CmdResult {
         apply_deletions(s, story, &path, break_ranges(para))?;
     }
     sel_result(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Selection;
+
+    fn run(s: &mut Session, id: &str, v: Value) {
+        s.run(id, &v).unwrap_or_else(|e| panic!("{id}: {e}"));
+    }
+
+    #[test]
+    fn paragraph_tools_refuse_locked_content_outside_the_selection() {
+        for id in [
+            "para.convertBreaks",
+            "para.blankBetween",
+            "para.separateParagraphs",
+            "para.removeBlank",
+            "para.trimLeadingSpaces",
+            "para.removeExtraSpaces",
+            "para.spacesToIndent",
+            "para.indentToSpaces",
+            "para.removeLineBreaks",
+        ] {
+            let mut s = Session::new(doc4me_doc::Document::new());
+            run(&mut s, "text.insert", json!({"text": "hello world"}));
+            s.sel = Selection { anchor: Pos::body(0, 0), focus: Pos::body(0, 5) };
+            run(&mut s, "developer.richText", json!({"tag": "ctl"}));
+            run(&mut s, "developer.properties", json!({"control": "ctl", "lockEdit": true}));
+            let len = s.doc.para_at(&Pos::body(0, 0)).unwrap().len();
+            s.sel = Selection::caret(Pos::body(0, len));
+            let before = s.doc.clone();
+            assert!(s.run(id, &json!({})).is_err(), "{id} ignored a locked control");
+            assert_eq!(s.doc, before, "{id} changed the document");
+        }
+    }
+
+    #[test]
+    fn paragraph_tools_allow_controls_only_locked_against_deletion() {
+        let mut s = Session::new(doc4me_doc::Document::new());
+        run(&mut s, "text.insert", json!({"text": "hello world"}));
+        s.sel = Selection { anchor: Pos::body(0, 0), focus: Pos::body(0, 5) };
+        run(&mut s, "developer.richText", json!({"tag": "ctl"}));
+        run(&mut s, "developer.properties", json!({"control": "ctl", "lockDelete": true}));
+        s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.indent_first = Some(72.0);
+        run(&mut s, "para.indentToSpaces", json!({}));
+        assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.indent_first, Some(0.0));
+    }
+
+    #[test]
+    fn paragraph_indent_conversions_track_and_reject_formatting() {
+        for id in ["para.spacesToIndent", "para.indentToSpaces"] {
+            let mut s = Session::new(doc4me_doc::Document::new());
+            run(&mut s, "text.insert", json!({"text": if id == "para.spacesToIndent" { "  hello" } else { "hello" }}));
+            if id == "para.indentToSpaces" {
+                s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.indent_first = Some(144.0);
+            }
+            let before = s.doc.para_at(&Pos::body(0, 0)).unwrap().clone();
+            run(&mut s, "review.trackChanges", json!({"value": true}));
+            run(&mut s, id, json!({}));
+            assert!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.fmt_change.is_some(), "{id}");
+            run(&mut s, "review.rejectAll", json!({}));
+            let after = s.doc.para_at(&Pos::body(0, 0)).unwrap();
+            assert_eq!(after.text, before.text, "{id}");
+            assert_eq!(after.props.formatting(), before.props.formatting(), "{id}");
+        }
+    }
+
+    #[test]
+    fn paragraph_indent_conversion_respects_disabled_format_tracking() {
+        let mut s = Session::new(doc4me_doc::Document::new());
+        run(&mut s, "text.insert", json!({"text": "  hello"}));
+        run(&mut s, "review.trackChanges", json!({"value": true}));
+        s.prefs.markup.track_formatting = false;
+        run(&mut s, "para.spacesToIndent", json!({}));
+        assert!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.fmt_change.is_none());
+    }
 }

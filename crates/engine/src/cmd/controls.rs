@@ -336,6 +336,19 @@ pub fn refuses_paragraph(s: &Session) -> bool {
     })
 }
 
+/// Before rewriting a range, refuse content controls that can't be edited.
+pub fn check_edit(s: &mut Session, a: &Pos, b: &Pos) -> Result<(), CmdError> {
+    if a.story != b.story {
+        return Ok(());
+    }
+    let locked_content = s.doc.control_ranges(a.story).iter().any(|r| {
+        !r.control.lock.can_edit()
+            && (&a.path, a.off) < (&r.end.path, r.end.off.saturating_add(OBJ.len_utf8()))
+            && (&b.path, b.off) > (&r.start.path, r.start.off)
+    });
+    if locked_content { Err(locked(s, CANT_EDIT)) } else { Ok(()) }
+}
+
 /// Before a deletion of `a..b`: refuse deleting a control that can't be deleted, or editing
 /// content that can't be edited.
 pub fn check_delete(s: &mut Session, a: &Pos, b: &Pos) -> Result<(), CmdError> {

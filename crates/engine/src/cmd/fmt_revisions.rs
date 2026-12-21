@@ -39,6 +39,30 @@ struct Recorder<'a> {
     rid: Option<u32>,
 }
 
+/// Records paragraph properties even when the same command also changes the text.
+pub(crate) struct ParaPropTracker {
+    author: String,
+    date: String,
+    before: Vec<Revision>,
+    active: bool,
+}
+
+impl ParaPropTracker {
+    pub(crate) fn new(s: &Session) -> Self {
+        let active = s.doc.settings.track_changes && s.prefs.markup.track_formatting;
+        Self { author: s.author.clone(), date: super::now_word_date(), before: if active { s.doc.revisions.clone() } else { Vec::new() }, active }
+    }
+
+    pub(crate) fn changed(&self, s: &mut Session, before: &ParaProps, after: &ParaProps) -> Option<Box<PropChange<ParaProps>>> {
+        if !self.active {
+            return after.fmt_change.clone();
+        }
+        let mut r =
+            Recorder { author: self.author.clone(), date: self.date.clone(), before: &self.before, revisions: &mut s.doc.revisions, rid: None };
+        r.change(before, after, ParaProps::formatting, |p| &p.fmt_change).unwrap_or_else(|| after.fmt_change.clone())
+    }
+}
+
 impl Recorder<'_> {
     /// The author's formatting revision for this command (made on first use).
     fn rid(&mut self) -> u32 {

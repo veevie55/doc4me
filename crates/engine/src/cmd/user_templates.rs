@@ -226,7 +226,7 @@ fn title_of(path: &std::path::Path) -> Option<String> {
     }
     let file = std::fs::File::open(path).ok()?;
     let mut package = zip::ZipArchive::new(file).ok()?;
-    let mut core = package.by_name("docProps/core.xml").ok()?;
+    let core = package.by_name("docProps/core.xml").ok()?;
     if core.size() > MAX_CORE_XML {
         return None;
     }
